@@ -27,7 +27,9 @@ Android reports BUTTON_A at the south position and BUTTON_B at the east position
 
 ## Device test status
 
-**Not done.** When I reached the install step, `the test device` was no longer in `adb devices` (only an mDNS entry with a different serial). Per the safety rules I did not connect, reconnect or use the other serial. Build and tests pass; follow the procedure in README.md. No screenshots exist yet.
+**Still not done.** Attempt 1: the wireless serial `the test device` was not listed. Attempt 2 (using the mDNS serial `the test device`): `get-state` returned `device` three times, 5 s apart, then a rebuild (including the vendored-template edit) passed `./gradlew test assembleDebug`. When I went to install, the device was gone from `adb devices` again and stayed gone over repeated `get-state` checks. Per the safety rules I stopped device work and ran no connect, disconnect, kill-server or reboot. Nothing was installed or touched on the device, so there are no screenshots and the undo/restart, Nintendo-mapping and download checks are still open.
+
+The debug APK from the passing rebuild is at `app/build/outputs/apk/debug/app-debug.apk`. Follow the procedure in README.md once the device is back (use whichever serial `adb devices` lists, quoted).
 
 ## Left alone
 
