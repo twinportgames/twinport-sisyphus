@@ -16,7 +16,30 @@
 
 ## Input mapping
 
-Android reports BUTTON_A at the south position and BUTTON_B at the east position. Xbox layout: A (bottom) = action (X), B (right) = undo (Z). Nintendo layout: confirm is the right button, so BUTTON_B keycode = action and BUTTON_A = undo; the controls reference prints the labels as printed on a Nintendo pad (A right, B bottom). Also: X/L1 undo, Y/R1 restart, Start escape, Select toggles the drawer. This interpretation of ADR 0011 should be checked on hardware.
+No face-button layout setting (ADR 0011 amendment, 2026-12-18): the app uses the keycodes the device reports. The device's own system toggle decides which physical button sends which code.
+
+| Physical (Retroid Pocket Controller, `/dev/input/event8`, Android device name "Retroid Pocket Controller") | Linux code | Android event | Sisyphus |
+|---|---|---|---|
+| A (south) | BTN_GAMEPAD/SOUTH 304 | `KEYCODE_BUTTON_A`, src 0x501 | action (X) |
+| B (east) | BTN_EAST 305 | `KEYCODE_BUTTON_B` | undo (Z) |
+| X (north) | BTN_NORTH 307 | `KEYCODE_BUTTON_X` | unmapped |
+| Y (west) | BTN_WEST 308 | `KEYCODE_BUTTON_Y` | restart (R) |
+| L1/R1/L2/R2 | 310-313 | `KEYCODE_BUTTON_L1/R1/L2/R2` | unmapped |
+| Select / Start | 314 / 315 | `KEYCODE_BUTTON_SELECT/START` | open or close the menu |
+| Mode, thumb clicks | 316-318 | `KEYCODE_BUTTON_MODE/THUMBL/THUMBR` | unmapped |
+| Back | KEY_BACK 158 on the same node | `KEYCODE_BACK`, then the back callback | open or close the menu |
+| D-pad | ABS_HAT0X/Y (-1,0,1) | `MotionEvent` src 0x1000010 `AXIS_HAT_X/Y`, **not keys** | move |
+| Left stick | ABS_X/ABS_Y (+-32767) | `AXIS_X/AXIS_Y` (about +-0.92 at 30000) | move (deadzone 0.5, repeat 300 ms then 140 ms) |
+
+Findings:
+- The D-pad arrives as HAT axes. The old code only handled `KEYCODE_DPAD_*`, so hat presses depended on Android's synthetic key conversion; it also mapped X/L1 to undo and R1 to restart, and swapped A/B by layout. Those are the likely sources of the reported mismatches. Now hat, stick and `KEYCODE_DPAD_*` all move, and only A, B, Y, Start/Select are mapped.
+- Synthetic `adb shell input keyevent` events come from virtual device -1 and are not what the pad sends. Inject with `sendevent /dev/input/event8 <type> <code> <value>` (the shell user is in group `input`), for example `1 304 1`, `0 0 0`, `1 304 0`, `0 0 0` for an A press, and `3 16 1`, `0 0 0`, `3 16 0`, `0 0 0` for a D-pad right press.
+- Physical events carry device id 10 (varies) and source `GAMEPAD` or `JOYSTICK`. "Physical gamepad input" for the touch-controls Auto mode means device id >= 0 and one of those sources. The source constants share a button class bit, so each is matched in full (a keyboard source is not a gamepad).
+- Debug log: `adb shell setprop log.tag.SisyphusInput D`, then `adb logcat -s SisyphusInput`. Logs every key, hat/stick motion, back and touch (at error priority because this device drops lower ones). Reset with `setprop log.tag.SisyphusInput ""`.
+- Back: with the back-invoked callback registered (API 33+), `KEYCODE_BACK` reaches `dispatchKeyEvent` and then the callback once per press. A 250 ms debounce guards against a second path (`onBackPressed`).
+- The Touch controls setting only governs the companion/drawer Undo and Restart buttons (the app has no other on-screen buttons). Touches on the game view itself (the engine's swipe gestures) are untouched.
+
+Device test 2026-12-18 (S2, serial the test device), all via `sendevent` on the pad node: hat and stick moved the player exactly one cell (138 px) per press; B undid, Y restarted; A and the other buttons logged with the codes above; Start, Select and Back opened and closed the menu; D-pad moved the selection and A chose; Touch controls cycled Auto, On, Off, Auto (preference persisted); in Auto, pad input hid the companion Undo/Restart and a companion touch showed them; menu "Restart level" restarted; "Back to shelf" returned to `MainActivity`. Screenshots: core repo `work/sisyphus/s2-*.png`. Not separately proven with a visible effect: A in-game (action does nothing visible in this level; the physical A reaching the activity as `BUTTON_A` and choosing menu entries is confirmed). Other agents' apps took focus often; every injection was guarded by a focus check, but one stick injection (ABS_X, 0.1 s) went out unguarded while the focus was elsewhere, and a user was also using the pad during the run.
 
 ## Companion
 
@@ -35,8 +58,7 @@ Passed:
 - Play: the engine runs on the main display (title screen, then level 1) and the generic companion appears on display 2 in the game's own palette (yellow on black here). It shows title, author, the gist source line, "LEVEL 1" once in a level (nothing on the title screen), UNDO and RESTART, a controls reference and the notepad.
 - Key injection (`input -d 0 keyevent`): X starts, DPAD_RIGHT moved the player 138 px (one cell) per press (x 366 to 918 after four presses).
 - Companion touch (`input -d 2 tap`): UNDO moved the player back one cell (918 to 780). RESTART returned it to the start (366).
-- Xbox layout: BUTTON_A did not undo, BUTTON_B undid one move, BUTTON_Y restarted.
-- Nintendo layout (set in the menu radio): BUTTON_B did not undo (action), BUTTON_A undid one move, BUTTON_Y restarted. The controls reference printed "A (right) action, B (bottom) undo". This matches the design above.
+- (Run 2 tested an Xbox/Nintendo layout setting. It was removed in S2; see Input mapping.)
 - Notepad: a two-stroke X drawn with `input -d 2 swipe` was saved when the game closed, as `files/puzzlescript/6860122/notes/level_1.png`.
 - Game progress persists between runs (the title screen offers "continue").
 

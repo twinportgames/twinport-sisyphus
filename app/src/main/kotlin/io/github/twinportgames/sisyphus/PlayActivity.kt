@@ -4,7 +4,14 @@ import android.app.Activity
 import android.app.Presentation
 import android.content.Context
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
@@ -33,6 +40,21 @@ class PlayActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private var lastState = CompanionState.EMPTY
     private val heldKeys = mutableSetOf<Int>()
+    private lateinit var policy: TouchControlsPolicy
+    private val menuModel = PauseMenuModel()
+    private lateinit var menu: PauseMenuView
+    private var menuOpen = false
+    private val repeater = DirectionRepeater()
+    private var axisDir: Int? = null
+    private var lastBackAt = 0L
+    private val backCallback = OnBackInvokedCallback { handleBack() }
+
+    private val axisTicker = object : Runnable {
+        override fun run() {
+            fireDirection(repeater.update(axisDir, SystemClock.uptimeMillis()))
+            if (repeater.isHeld) handler.postDelayed(this, 30)
+        }
+    }
 
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) = refreshCompanionTarget()
@@ -51,14 +73,8 @@ class PlayActivity : Activity() {
 
     private fun host(wide: Boolean) = object : CompanionHost {
         override val game get() = this@PlayActivity.game.let { GameInfo(it.id, it.title, it.author, it.owner, it.sourceUrl) }
-        override val layout get() = prefs.layout
         override val wide = wide
-        override val controlsReference get() = listOf(
-            "MOVE      D-PAD / ARROWS",
-            "ACTION    ${InputMapper.actionLabel(prefs.layout)}  /  X",
-            "UNDO      ${InputMapper.undoLabel(prefs.layout)}  /  Z",
-            "RESTART   Y  /  R",
-        )
+        override val controlsReference get() = InputMapper.controlsReference
         override fun perform(action: GameAction) = web.tapKey(if (action == GameAction.UNDO) PsKey.UNDO else PsKey.RESTART)
         override fun notesDir(): File = cache.notesDir(this@PlayActivity.game.id)
     }
@@ -66,6 +82,7 @@ class PlayActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        policy = TouchControlsPolicy(prefs.touchControls)
         cache = GameCache(File(filesDir, "puzzlescript"))
         val id = intent.getStringExtra(EXTRA_ID) ?: return finish()
         game = cache.load(id) ?: return finish()
@@ -90,12 +107,15 @@ class PlayActivity : Activity() {
         }
         frame.addView(tab, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
         tab.tag = "tab"
+        menu = PauseMenuView(this, menuModel, ::menuLabel, ::chooseMenuItem).also { it.visibility = View.GONE }
+        frame.addView(menu, FrameLayout.LayoutParams(-1, -1))
         setContentView(dl)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
 
         web.loadGame(game)
         dm.registerDisplayListener(displayListener, handler)
         refreshCompanionTarget()
+        if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback)
     }
 
     /** Picks the companion screen (Presentation) when a second display exists, else the drawer. */
@@ -112,7 +132,7 @@ class PlayActivity : Activity() {
         if (display != null) {
             drawer?.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
             setTab(false)
-            presentation = CompanionPresentation(this, display) { e -> dispatchKeyEvent(e) }.also {
+            presentation = CompanionPresentation(this, display, { e -> dispatchKeyEvent(e) }, { onTouched() }).also {
                 it.setContentView(c.createView(it.context, host(true)))
                 it.show()
             }
@@ -122,24 +142,150 @@ class PlayActivity : Activity() {
             drawerHost?.addView(c.createView(this, host(false)), ViewGroup.LayoutParams(-1, -1))
         }
         c.onState(lastState)
+        c.setTouchButtonsVisible(policy.buttonsVisible)
     }
 
     private fun setTab(visible: Boolean) {
         ((drawer?.getChildAt(0) as? FrameLayout)?.findViewWithTag<View>("tab"))?.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
+    // --- input ---
+
+    private fun logInput(msg: String) {
+        // Debug aid: adb shell setprop log.tag.SisyphusInput D. Error priority because this device drops lower ones.
+        if (Log.isLoggable(INPUT_TAG, Log.DEBUG)) Log.e(INPUT_TAG, msg)
+    }
+
+    private fun noteGamepad() {
+        policy.onGamepadInput()
+        companion?.setTouchButtonsVisible(policy.buttonsVisible)
+    }
+
+    private fun onTouched() {
+        policy.onTouch()
+        companion?.setTouchButtonsVisible(policy.buttonsVisible)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            logInput("TOUCH dev=${ev.deviceId} src=0x${Integer.toHexString(ev.source)} x=${ev.x} y=${ev.y}")
+            onTouched()
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
-        if (e.keyCode == KeyEvent.KEYCODE_BUTTON_SELECT && e.action == KeyEvent.ACTION_DOWN && presentation == null) {
-            drawer?.let { if (it.isDrawerOpen(Gravity.END)) it.closeDrawers() else it.openDrawer(Gravity.END) }
+        logInput("KEY ${if (e.action == KeyEvent.ACTION_DOWN) "DOWN" else "UP"} ${KeyEvent.keyCodeToString(e.keyCode)} " +
+            "dev=${e.deviceId} name=${e.device?.name} src=0x${Integer.toHexString(e.source)} rep=${e.repeatCount} menu=$menuOpen")
+        if (InputMapper.isPhysicalGamepad(e.source, e.deviceId)) noteGamepad()
+        if (e.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e)
+        if (menuOpen) return menuKey(e)
+        if (InputMapper.isMenuKey(e.keyCode)) {
+            if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) openMenu()
             return true
         }
-        val ps = InputMapper.map(e.keyCode, prefs.layout) ?: return super.dispatchKeyEvent(e)
+        val ps = InputMapper.map(e.keyCode) ?: return super.dispatchKeyEvent(e)
         when (e.action) {
-            KeyEvent.ACTION_DOWN -> if (heldKeys.add(ps) || e.repeatCount > 0 && ps >= 37 && ps <= 40) web.key(ps, true)
-            KeyEvent.ACTION_UP -> { heldKeys.remove(ps); web.key(ps, false) }
+            KeyEvent.ACTION_DOWN -> if (heldKeys.add(ps) || e.repeatCount > 0 && PsKey.isDirection(ps)) web.key(ps, true)
+            KeyEvent.ACTION_UP -> if (heldKeys.remove(ps)) web.key(ps, false)
         }
         return true
     }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (ev.source and InputDevice.SOURCE_JOYSTICK != 0 && ev.actionMasked == MotionEvent.ACTION_MOVE) {
+            val hx = ev.getAxisValue(MotionEvent.AXIS_HAT_X)
+            val hy = ev.getAxisValue(MotionEvent.AXIS_HAT_Y)
+            val sx = ev.getAxisValue(MotionEvent.AXIS_X)
+            val sy = ev.getAxisValue(MotionEvent.AXIS_Y)
+            logInput("MOTION dev=${ev.deviceId} src=0x${Integer.toHexString(ev.source)} hat=($hx,$hy) stick=($sx,$sy)")
+            val dir = AxisDirection.resolve(hx, hy, sx, sy)
+            if (dir != null && InputMapper.isPhysicalGamepad(ev.source, ev.deviceId)) noteGamepad()
+            axisDir = dir
+            fireDirection(repeater.update(dir, SystemClock.uptimeMillis()))
+            handler.removeCallbacks(axisTicker)
+            if (repeater.isHeld) handler.postDelayed(axisTicker, 30)
+            return true
+        }
+        return super.dispatchGenericMotionEvent(ev)
+    }
+
+    /** A hat or stick direction fired: moves the menu selection, or the player. */
+    private fun fireDirection(dir: Int?) {
+        when {
+            dir == null -> {}
+            menuOpen -> when (dir) { PsKey.UP -> moveMenu(-1); PsKey.DOWN -> moveMenu(1) }
+            else -> web.tapKey(dir)
+        }
+    }
+
+    // --- pause menu ---
+
+    private fun menuLabel(item: PauseItem) = when (item) {
+        PauseItem.RESUME -> "RESUME"
+        PauseItem.RESTART -> "RESTART LEVEL"
+        PauseItem.TOUCH_CONTROLS -> "TOUCH CONTROLS: ${policy.mode.label.uppercase()}"
+        PauseItem.BACK_TO_SHELF -> "BACK TO SHELF"
+    }
+
+    private fun openMenu() {
+        if (menuOpen) return
+        heldKeys.forEach { web.key(it, false) }
+        heldKeys.clear()
+        drawer?.closeDrawers()
+        menuModel.reset()
+        menu.applyStyle(PixelStyle.from(lastState, resources.displayMetrics.density))
+        menu.refresh()
+        menu.visibility = View.VISIBLE
+        menuOpen = true
+    }
+
+    private fun closeMenu() {
+        menu.visibility = View.GONE
+        menuOpen = false
+    }
+
+    private fun moveMenu(delta: Int) { menuModel.move(delta); menu.refresh() }
+
+    private fun chooseMenuItem(item: PauseItem) {
+        when (item) {
+            PauseItem.RESUME -> closeMenu()
+            PauseItem.RESTART -> { closeMenu(); web.tapKey(PsKey.RESTART) }
+            PauseItem.TOUCH_CONTROLS -> {
+                policy.mode = policy.mode.next()
+                prefs.touchControls = policy.mode
+                companion?.setTouchButtonsVisible(policy.buttonsVisible)
+                menu.refresh()
+            }
+            PauseItem.BACK_TO_SHELF -> finish()
+        }
+    }
+
+    /** Menu navigation: D-pad up and down, A (or X, Enter) chooses, B (or Z), Start and Select close. */
+    private fun menuKey(e: KeyEvent): Boolean {
+        if (e.action != KeyEvent.ACTION_DOWN) return true
+        when (e.keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP -> moveMenu(-1)
+            KeyEvent.KEYCODE_DPAD_DOWN -> moveMenu(1)
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_X, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER ->
+                if (e.repeatCount == 0) chooseMenuItem(menuModel.current)
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT ->
+                if (e.repeatCount == 0) closeMenu()
+        }
+        return true
+    }
+
+    /** Back opens the menu, and closes it again. Only "Back to shelf" leaves the game. */
+    private fun handleBack() {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastBackAt < 250) return // one press can reach us through both back paths
+        lastBackAt = now
+        logInput("BACK menu=$menuOpen")
+        if (menuOpen) closeMenu() else openMenu()
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override fun onBackPressed() = handleBack()
 
     override fun onPause() {
         super.onPause()
@@ -160,6 +306,8 @@ class PlayActivity : Activity() {
     override fun onDestroy() {
         if (::dm.isInitialized) dm.unregisterDisplayListener(displayListener)
         handler.removeCallbacks(poller)
+        handler.removeCallbacks(axisTicker)
+        if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backCallback)
         companion?.onDestroy()
         presentation?.dismiss()
         if (::web.isInitialized) web.destroy()
@@ -168,5 +316,6 @@ class PlayActivity : Activity() {
 
     companion object {
         const val EXTRA_ID = "gist_id"
+        const val INPUT_TAG = "SisyphusInput"
     }
 }

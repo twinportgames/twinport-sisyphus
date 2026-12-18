@@ -4,9 +4,6 @@ import android.content.Context
 import android.view.View
 import java.io.File
 
-/** Which physical face button is confirm and which is cancel (ADR 0011). */
-enum class FaceLayout { XBOX, NINTENDO }
-
 /** The undo and restart touch buttons every companion screen offers. */
 enum class GameAction { UNDO, RESTART }
 
@@ -33,10 +30,9 @@ data class CompanionState(
 /** What a companion screen panel can ask of the running game and the app. */
 interface CompanionHost {
     val game: GameInfo
-    val layout: FaceLayout
     /** True on the roomy companion screen, false in the narrow single-screen drawer. */
     val wide: Boolean
-    /** Lines of the controls reference, already following [layout]. */
+    /** Lines of the controls reference, as the game maps its controls. */
     val controlsReference: List<String>
     fun perform(action: GameAction)
     /** Only used by companions that show the optional FPS counter. */
@@ -56,6 +52,8 @@ interface GameCompanion {
     fun onDestroy() {}
     /** Called when the game activity pauses. */
     fun onPause() {}
+    /** Shows or hides the touch Undo and Restart buttons (the touch-controls setting). The notepad stays. */
+    fun setTouchButtonsVisible(visible: Boolean) {}
 }
 
 /** Per-game companions keyed by game ID. Hand-picked games register here; others get [default]. */

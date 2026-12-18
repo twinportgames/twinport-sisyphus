@@ -8,8 +8,6 @@ import android.os.Looper
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import android.widget.*
-import io.github.twinportgames.sisyphus.core.FaceLayout
-import io.github.twinportgames.sisyphus.core.Prefs
 import io.github.twinportgames.sisyphus.puzzlescript.*
 import java.io.File
 import java.util.concurrent.Executors
@@ -17,7 +15,6 @@ import java.util.concurrent.Executors
 /** Sisyphus's own start screen: download by gist ID or URL, the shelf, and downloaded games. Functional only. */
 class MainActivity : Activity() {
     private lateinit var cache: GameCache
-    private lateinit var prefs: Prefs
     private lateinit var fetcher: GistFetcher
     private lateinit var list: LinearLayout
     private lateinit var status: TextView
@@ -28,7 +25,6 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         cache = GameCache(File(filesDir, "puzzlescript"))
         fetcher = GistFetcher(cache)
-        prefs = Prefs(this)
         val scroll = ScrollView(this)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(32, 32, 32, 32) }
         scroll.addView(list)
@@ -54,15 +50,6 @@ class MainActivity : Activity() {
         list.addView(dl)
         status = TextView(this)
         list.addView(status)
-
-        list.addView(TextView(this).apply { text = "Controller face buttons"; textSize = 16f; setPadding(0, 24, 0, 0) })
-        val group = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
-        val xbox = RadioButton(this).apply { text = "Xbox (A bottom)"; id = 1 }
-        val nintendo = RadioButton(this).apply { text = "Nintendo (B bottom)"; id = 2 }
-        group.addView(xbox); group.addView(nintendo)
-        group.check(if (prefs.layout == FaceLayout.XBOX) 1 else 2)
-        group.setOnCheckedChangeListener { _, id -> prefs.layout = if (id == 1) FaceLayout.XBOX else FaceLayout.NINTENDO }
-        list.addView(group)
 
         val downloaded = cache.list()
         list.addView(TextView(this).apply { text = "Downloaded"; textSize = 18f; setPadding(0, 24, 0, 8) })

@@ -6,7 +6,8 @@ Sisyphus is a dedicated Android app for playing [PuzzleScript](https://github.co
 
 - Runs the official PuzzleScript standalone player in a WebView, fully offline.
 - Lists a shelf of 25 hand-picked games (`app/src/main/assets/shelf.json`: titles, authors, gist IDs and source pages only) and downloads any PuzzleScript game by gist ID or URL (`puzzlescript.net/play.html?p=<id>`, `editor.html?hack=<id>`, gist URLs).
-- Maps gamepad, D-pad and keyboard to PuzzleScript keys. The Xbox or Nintendo face-button layout is a setting (default Xbox).
+- Maps the controller's reported keycodes directly to PuzzleScript keys (no face-button layout setting): D-pad, hat and left stick move, A action, B undo, Y restart, Start/Select/Back open an in-app pause menu (Resume, Restart level, Touch controls, Back to shelf). Keyboard: arrows, X, Z, R.
+- Setting "Touch controls: Auto / On / Off" (in the pause menu). Auto hides the Undo and Restart buttons after physical gamepad input and shows them again after a touch. The notepad is always usable.
 - When a second display (`DISPLAY_CATEGORY_PRESENTATION`) is present, shows a companion screen on it: attribution, level number, big Undo and Restart buttons, a controls reference and a finger-drawing notepad saved per level. In single-screen mode the same panels sit in a slide-out drawer.
 - The companion screen uses the running game's own palette and pixel scale, and shows only what the game itself shows (no level list, names or totals).
 - No FPS counter in Sisyphus (a reusable one lives in `core`, switched off here).
@@ -17,7 +18,7 @@ No game script is bundled or committed. Games are downloaded at the user's reque
 
 ## Modules
 
-- `core`: engine-independent pieces meant to move to a shared library: layout setting, pixel-styled panels, notepad, generic companion, companion host interface, per-game companion registry, `Presentation` window.
+- `core`: engine-independent pieces meant to move to a shared library: touch-controls policy, pause menu, pixel-styled panels, notepad, generic companion, companion host interface, per-game companion registry, `Presentation` window.
 - `puzzlescript`: vendored engine player, `PuzzleScriptView`, `GistId`, `GistFetcher`, `GameCache`, input mapping.
 - `app`: the in-app start screen (`MainActivity`, never an Android home screen) and `PlayActivity`.
 
@@ -47,6 +48,6 @@ Use the device's serial with `-s` on every command. Never run kill-server, disco
 2. `adb -s <serial> shell dumpsys SurfaceFlinger --display-id` and `dumpsys display` to map the logical companion display (2) to its physical ID for `screencap -d`.
 3. Launch: `adb -s <serial> shell am start -n io.github.twinportgames.sisyphus/.MainActivity`. In the app, tap Download next to Heroes of Sokoban (gist 6860122). If the network or rate limit fails, seed the cache: push a `script.txt` with `run-as` into `files/puzzlescript/6860122/script.txt`.
 4. Tap Play. The game shows on the main screen and the companion on display 2.
-5. Start and move with `adb -s <serial> shell input -d 0 keyevent KEYCODE_X` (start/action), then `KEYCODE_DPAD_*`.
+5. Start and move with physical-device injection, not `input keyevent` (that comes from a virtual device): `sendevent /dev/input/event8 ...` (node found with `getevent -lp`; see NOTES.md for the code table). Debug log: `adb shell setprop log.tag.SisyphusInput D`, then `logcat -s SisyphusInput`.
 6. Screenshot both displays before and after tapping the companion Undo and Restart buttons (`input -d 2 tap x y`): `adb -s <serial> exec-out screencap -p -d <physicalId> > shot.png`.
-7. Also check single-screen mode (drawer) by disabling the second display if possible, and the Nintendo layout swap.
+7. Also check single-screen mode (drawer) by disabling the second display if possible, the pause menu and the touch-controls setting.

@@ -25,6 +25,8 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
     private var fpsOn = false
     private var density = 1f
     private var root: View? = null
+    private var touchRow: View? = null
+    private var touchVisible = true
 
     override fun createView(context: Context, host: CompanionHost): View {
         this.host = host
@@ -77,7 +79,7 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
             orientation = LinearLayout.VERTICAL
             addView(title); addView(author); addView(credit)
             addView(levelText, LinearLayout.LayoutParams(-2, -2).apply { topMargin = pad })
-            addView(row(undo, restart), LinearLayout.LayoutParams(-1, (84 * density).toInt()).apply { topMargin = pad })
+            addView(row(undo, restart).also { touchRow = it; it.visibility = if (touchVisible) View.VISIBLE else View.GONE }, LinearLayout.LayoutParams(-1, (84 * density).toInt()).apply { topMargin = pad })
             addView(controls, LinearLayout.LayoutParams(-2, -2).apply { topMargin = pad })
             if (showFps) {
                 addView(row(fpsBtn), LinearLayout.LayoutParams(-1, (52 * density).toInt()))
@@ -109,6 +111,11 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
         root = v
         applyStyle(PixelStyle.from(CompanionState.EMPTY, density))
         return v
+    }
+
+    override fun setTouchButtonsVisible(visible: Boolean) {
+        touchVisible = visible
+        touchRow?.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     private fun applyStyle(s: PixelStyle) { restyle.forEach { it(s) } }

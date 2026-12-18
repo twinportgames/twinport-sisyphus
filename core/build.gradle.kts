@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Engine-independent pieces shared by every game type: layout setting, notepad, pixel-styled
+// Engine-independent pieces shared by every game type: touch-controls setting, notepad, pixel-styled
 // panels, companion screen host and per-game companion registry. Meant to move to a shared core
 // library when other apps need it (ADR 0013).
 android {
@@ -17,4 +17,9 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     sourceSets["main"].java.srcDir("src/main/kotlin")
+    sourceSets["test"].java.srcDir("src/test/kotlin")
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
 }
