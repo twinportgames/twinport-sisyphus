@@ -25,11 +25,30 @@ Android reports BUTTON_A at the south position and BUTTON_B at the east position
 - Notepad PNGs: `filesDir/puzzlescript/<id>/notes/level_<n>.png`, transparent with ink in the game's text colour. Strokes undo one at a time until the page is saved (level change or pause), then the page is flattened.
 - Notepad pages are stretched to the view, so the drawer and companion screen (different aspect) distort old notes slightly.
 
-## Device test status
+## Device test status (Retroid Pocket Duo, 2026-12-18, run 2)
 
-**Still not done.** Attempt 1: the wireless serial `the test device` was not listed. Attempt 2 (using the mDNS serial `the test device`): `get-state` returned `device` three times, 5 s apart, then a rebuild (including the vendored-template edit) passed `./gradlew test assembleDebug`. When I went to install, the device was gone from `adb devices` again and stayed gone over repeated `get-state` checks. Per the safety rules I stopped device work and ran no connect, disconnect, kill-server or reboot. Nothing was installed or touched on the device, so there are no screenshots and the undo/restart, Nintendo-mapping and download checks are still open.
+Serial used: the mDNS name `the test device` (quoted). Physical display IDs: display 0 = `4630947039571902866` (port 146), companion display 2 = `4630946671160541331` (port 147). Screenshots are in the core repo's gitignored `work/sisyphus/`.
 
-The debug APK from the passing rebuild is at `app/build/outputs/apk/debug/app-debug.apk`. Follow the procedure in README.md once the device is back (use whichever serial `adb devices` lists, quoted).
+Passed:
+- Debug build installs and launches; `MainActivity` lists the shelf.
+- In-app download of Heroes of Sokoban (gist 6860122) worked over the network ("Downloaded Heroes of Sokoban by Jonah Ostroff"; GitHub allowed it, so no `run-as` seeding was needed).
+- Play: the engine runs on the main display (title screen, then level 1) and the generic companion appears on display 2 in the game's own palette (yellow on black here). It shows title, author, the gist source line, "LEVEL 1" once in a level (nothing on the title screen), UNDO and RESTART, a controls reference and the notepad.
+- Key injection (`input -d 0 keyevent`): X starts, DPAD_RIGHT moved the player 138 px (one cell) per press (x 366 to 918 after four presses).
+- Companion touch (`input -d 2 tap`): UNDO moved the player back one cell (918 to 780). RESTART returned it to the start (366).
+- Xbox layout: BUTTON_A did not undo, BUTTON_B undid one move, BUTTON_Y restarted.
+- Nintendo layout (set in the menu radio): BUTTON_B did not undo (action), BUTTON_A undid one move, BUTTON_Y restarted. The controls reference printed "A (right) action, B (bottom) undo". This matches the design above.
+- Notepad: a two-stroke X drawn with `input -d 2 swipe` was saved when the game closed, as `files/puzzlescript/6860122/notes/level_1.png`.
+- Game progress persists between runs (the title screen offers "continue").
+
+Not tested:
+- Single-screen drawer (cannot turn display 2 off without touching system settings). The code path is the same panels in a `DrawerLayout`.
+- A physical controller; face-button codes were sent as key events.
+- Mirror Isles and the rest of the shelf were not downloaded on device (rate limit is 60 per hour; the API call for Mirror Isles was checked with curl only).
+
+Problems seen and fixed or noted:
+- The RESTART label was clipped at 1280x960, so button text now shrinks to fit (fixed, re-checked on device).
+- The first launches showed a black game view with a small Android-robot image at the top left. It appeared on a first WebView start and went away on a fresh launch, and I did not find the cause. If it comes back, run `adb logcat -s PuzzleScriptView`. Console messages from the player go to that tag at debug level. Logcat on this device drops many app log lines, so use a live `logcat` while launching.
+- Another agent's Parabox app took the foreground several times, so for a short while my key events (DPAD_RIGHT twice, BUTTON_B, BUTTON_Y) went to Parabox's language screen. Later runs checked `topResumedActivity` before each key. Nothing was changed in Parabox or Butterscotch.
 
 ## Left alone
 

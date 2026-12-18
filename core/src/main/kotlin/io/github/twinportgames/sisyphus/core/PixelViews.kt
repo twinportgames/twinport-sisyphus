@@ -50,8 +50,10 @@ class PixelButton(context: Context, private val label: () -> String, private val
         box(c, 0, 0, width, height, u, style.fg)
         if (!solid) box(c, u, u, width - u, height - u, u, style.bg)
         text.color = if (solid) style.bg else style.fg
-        text.textSize = textSizePx
         val s = label()
+        text.textSize = textSizePx
+        val room = width - 4f * u
+        if (text.measureText(s) > room) text.textSize = textSizePx * room / text.measureText(s)
         c.drawText(s, (width - text.measureText(s)) / 2, height / 2f - (text.ascent() + text.descent()) / 2, text)
     }
 

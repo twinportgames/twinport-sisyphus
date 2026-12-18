@@ -4,6 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
+import android.webkit.ConsoleMessage
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -24,8 +27,16 @@ class PuzzleScriptView(context: Context) : WebView(context) {
         settings.blockNetworkLoads = true
         settings.mediaPlaybackRequiresUserGesture = false
         setBackgroundColor(0xFF000000.toInt())
+        webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                Log.d("PuzzleScriptView", "console ${m.messageLevel()}: ${m.message()} (${m.sourceId()}:${m.lineNumber()})")
+                return true
+            }
+        }
         webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView, url: String?) { onPageLoaded?.invoke() }
+            override fun onPageFinished(view: WebView, url: String?) {
+                onPageLoaded?.invoke()
+            }
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 // The player's footer links back to the author's page: open it in the browser.
@@ -39,7 +50,7 @@ class PuzzleScriptView(context: Context) : WebView(context) {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 // Everything is inline. Refuse any sub-resource fetch.
                 val u = request.url.toString()
-                return if (u == baseUrl) null else WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), "".byteInputStream())
+                return if (request.isForMainFrame || u == baseUrl) null else WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), "".byteInputStream())
             }
         }
     }
