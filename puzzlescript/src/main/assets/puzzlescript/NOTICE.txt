@@ -1,0 +1,11 @@
+This directory vendors the standalone player template of the official PuzzleScript engine.
+
+  Project:  PuzzleScript, https://github.com/increpare/PuzzleScript
+  Author:   Stephen Lavelle (increpare) and contributors
+  Licence:  MIT (see LICENSE-PuzzleScript.txt)
+  Commit:   8abf7da0ba8a5d183751933387fb23f2be890999 (2026-12-09)
+  File:     src/standalone_inlined.txt, copied as player_template.html with one edit: a contact email address in an error message was replaced by the text "the PuzzleScript author" (the repo carries no personal data)
+
+The template contains placeholders (__GAMEDAT__, __GAMETITLE__ and others) that the app fills at
+runtime from a game the user downloaded. No game script is bundled with this app. Each game
+belongs to its author.

@@ -1,0 +1,21 @@
+# Build outputs
+build/
+.gradle/
+*.apk
+*.aab
+.kotlin/
+# Local config and secrets
+local.properties
+*.jks
+*.keystore
+keystore.properties
+# IDE
+.idea/
+*.iml
+.DS_Store
+# Game data, caches, device captures (never commit games)
+puzzlescript-cache/
+filesDir/
+screenshots/
+*.script.txt
+**/script.txt

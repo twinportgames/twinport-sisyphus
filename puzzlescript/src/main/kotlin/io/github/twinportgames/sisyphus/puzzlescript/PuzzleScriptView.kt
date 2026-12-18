@@ -1,0 +1,85 @@
+package io.github.twinportgames.sisyphus.puzzlescript
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import io.github.twinportgames.sisyphus.core.CompanionState
+
+/** Runs the vendored official PuzzleScript player in a WebView, fully offline. */
+@SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
+class PuzzleScriptView(context: Context) : WebView(context) {
+    private var baseUrl = ""
+    var onPageLoaded: (() -> Unit)? = null
+
+    init {
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true // the engine saves level progress in localStorage
+        settings.allowFileAccess = false
+        settings.allowContentAccess = false
+        settings.blockNetworkLoads = true
+        settings.mediaPlaybackRequiresUserGesture = false
+        setBackgroundColor(0xFF000000.toInt())
+        webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) { onPageLoaded?.invoke() }
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                // The player's footer links back to the author's page: open it in the browser.
+                val u = request.url
+                if (u.scheme == "http" || u.scheme == "https") {
+                    try { context.startActivity(Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                }
+                return true
+            }
+
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                // Everything is inline. Refuse any sub-resource fetch.
+                val u = request.url.toString()
+                return if (u == baseUrl) null else WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), "".byteInputStream())
+            }
+        }
+    }
+
+    fun loadGame(game: CachedGame) {
+        val template = context.assets.open("puzzlescript/player_template.html").bufferedReader().use { it.readText() }
+        // A stable per-game URL: the engine keys saved progress on document.URL.
+        baseUrl = CachedGameUrl.base(game.id)
+        loadDataWithBaseURL(baseUrl, PlayerHtml.build(template, game), "text/html", "utf-8", null)
+    }
+
+    /** Press and release one PuzzleScript key. */
+    fun tapKey(psKey: Int) {
+        key(psKey, true)
+        key(psKey, false)
+    }
+
+    fun key(psKey: Int, down: Boolean) {
+        val handler = if (down) "onKeyDown" else "onKeyUp"
+        evaluateJavascript(
+            "(function(){if(typeof canvas==='undefined'||!canvas)return;lastDownTarget=canvas;" +
+                "$handler({keyCode:$psKey,preventDefault:function(){}});})()", null,
+        )
+    }
+
+    fun pollState(callback: (CompanionState?) -> Unit) {
+        evaluateJavascript(POLL_JS) { callback(EngineState.parse(it)) }
+    }
+
+    companion object {
+        /** Reads only what the game itself shows: reached level number, palette, pixel size. */
+        const val POLL_JS = "(function(){try{if(typeof state==='undefined'||!state||typeof curlevel==='undefined'||!state.levels)return null;" +
+            "var lv=0;for(var i=0;i<=curlevel&&i<state.levels.length;i++){if(state.levels[i].message===undefined)lv++;}" +
+            "var ss=state.sprite_size||5;var cw=(typeof cellwidth==='number'&&cellwidth>0)?cellwidth:ss*4;" +
+            "return {inLevel:!textMode&&!titleScreen," +
+            "level:lv,bg:state.bgcolor,fg:state.fgcolor,scale:Math.round(cw/ss)};}catch(e){return null;}})()"
+    }
+}
+
+internal object CachedGameUrl {
+    fun base(id: String): String = Uri.Builder().scheme("https").authority("www.puzzlescript.net")
+        .path("/play.html").appendQueryParameter("p", id).build().toString()
+}
