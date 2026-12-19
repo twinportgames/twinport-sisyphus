@@ -5,7 +5,7 @@
   "type": "source-port",
   "original_platform": "other",
   "upstream": "https://github.com/increpare/PuzzleScript",
-  "license": "GPL-3.0-or-later",
+  "license": "MIT",
   "description": "Plays PuzzleScript puzzle games with native gamepad support and a notebook on the companion screen of dual-screen handhelds. No games are included: the app downloads each one from its author's public link.",
   "genres": [
     "puzzle"

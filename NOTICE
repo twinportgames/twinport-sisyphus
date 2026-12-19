@@ -1,9 +1,8 @@
 Sisyphus
 ========
 
-Copyright (c) 2026 Twinport contributors. Licensed under the GNU General Public License, version 3 or (at your option) any
-later version (SPDX: GPL-3.0-or-later). LICENSE holds the text of version 3. The vendored PuzzleScript player below keeps its
-own MIT licence, which is compatible. The complete source of every build is this repository.
+Copyright (c) 2026 Twinport contributors. Licensed under the MIT licence (SPDX: MIT); the text is in LICENSE. The vendored
+PuzzleScript player below keeps its own MIT licence. The complete source of every build is this repository.
 
 This app contains no PuzzleScript games. Each game is downloaded at the user's request from its author's public link and
 belongs to its author. Sisyphus is not affiliated with or endorsed by PuzzleScript or any game author.
