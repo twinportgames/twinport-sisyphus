@@ -1,0 +1,31 @@
+Sisyphus
+========
+
+Copyright (c) 2026 Twinport contributors. Licensed under the MIT licence (see LICENSE).
+
+This app contains no PuzzleScript games. Each game is downloaded at the user's request from its author's public link and
+belongs to its author. Sisyphus is not affiliated with or endorsed by PuzzleScript or any game author.
+
+PuzzleScript
+------------
+The player in puzzlescript/src/main/assets/puzzlescript/player_template.html is the standalone player of PuzzleScript,
+Copyright (c) 2013 Stephen Lavelle (increpare) and contributors, MIT licence (puzzlescript/src/main/assets/puzzlescript/
+LICENSE-PuzzleScript.txt). Upstream: https://github.com/increpare/PuzzleScript, commit 8abf7da0ba8a5d183751933387fb23f2be890999.
+One edit: a contact address in an error message was replaced by plain text. Details: puzzlescript/src/main/assets/puzzlescript/NOTICE.txt.
+
+Third-party code inside the PuzzleScript player (as marked in the upstream file)
+-------------------------------------------------------------------------------
+- Seedable RNG: marked "Public Domain".
+- requestAnimationFrame polyfill by Erik Moller, with fixes from Paul Irish and Tino Zijdel: marked MIT.
+- RIFFWAVE.js v0.02, Copyright (C) 2011 Pedro Ladaria: marked GNU General Public License version 2. See the open licence
+  question in docs/DEVELOPMENT.md ("Licence notes").
+- Pieces adapted from Auroriax's PuzzleScript fork and from ClementSparrow's Pattern-Script are noted in the code comments.
+
+Fonts
+-----
+No font files are bundled. The player uses the device's monospace font ("Courier New", Courier, monospace); the app UI uses
+Android system fonts.
+
+Android libraries
+-----------------
+AndroidX DrawerLayout (Apache-2.0), Kotlin standard library (Apache-2.0).

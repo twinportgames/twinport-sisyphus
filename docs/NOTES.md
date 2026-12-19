@@ -12,7 +12,7 @@
 - `https://api.github.com/gists/6860122` (Heroes of Sokoban): 200. Files `readme.txt` and `script.txt` (so the fetcher selects `script.txt` by name). `owner` is null (anonymous gist), so the author comes from the script's `author` line. html_url `gist.github.com/anonymous/6860122`.
 - `https://api.github.com/gists/219a7db6511dad557b84` (Mirror Isles hack ID): **works as a gist ID.** Owner `Draknek`; files `Mirror Isles` and `script.txt`. Editor `hack=` IDs are gist IDs.
 - Rate limit: 60 requests/hour per IP, headers `x-ratelimit-limit/remaining/reset`. Fetcher behaviour: on 403/429 it waits for `Retry-After`, or until `x-ratelimit-reset` when remaining is 0, or 2s then 4s exponential; if the wait exceeds 20s or 3 attempts fail it throws `RateLimited` and the UI says to retry later. Truncated files are fetched from `raw_url`.
-- A catalogue of 158 verified IDs is in the core repo (`docs/sisyphus-puzzlescript-catalogue.md`).
+- A catalogue of 158 verified IDs is in the Twinport core repo (`docs/sisyphus-puzzlescript-catalogue.md`).
 
 ## Input mapping
 
@@ -39,7 +39,7 @@ Findings:
 - Back: with the back-invoked callback registered (API 33+), `KEYCODE_BACK` reaches `dispatchKeyEvent` and then the callback once per press. A 250 ms debounce guards against a second path (`onBackPressed`).
 - The Touch controls setting only governs the companion/drawer Undo and Restart buttons (the app has no other on-screen buttons). Touches on the game view itself (the engine's swipe gestures) are untouched.
 
-Device test 2026-12-18 (S2, serial the test device), all via `sendevent` on the pad node: hat and stick moved the player exactly one cell (138 px) per press; B undid, Y restarted; A and the other buttons logged with the codes above; Start, Select and Back opened and closed the menu; D-pad moved the selection and A chose; Touch controls cycled Auto, On, Off, Auto (preference persisted); in Auto, pad input hid the companion Undo/Restart and a companion touch showed them; menu "Restart level" restarted; "Back to shelf" returned to `MainActivity`. Screenshots: core repo `work/sisyphus/s2-*.png`. Not separately proven with a visible effect: A in-game (action does nothing visible in this level; the physical A reaching the activity as `BUTTON_A` and choosing menu entries is confirmed). Other agents' apps took focus often; every injection was guarded by a focus check, but one stick injection (ABS_X, 0.1 s) went out unguarded while the focus was elsewhere, and a user was also using the pad during the run.
+Device test 2026-12-18 (S2, the test device), all via `sendevent` on the pad node: hat and stick moved the player exactly one cell (138 px) per press; B undid, Y restarted; A and the other buttons logged with the codes above; Start, Select and Back opened and closed the menu; D-pad moved the selection and A chose; Touch controls cycled Auto, On, Off, Auto (preference persisted); in Auto, pad input hid the companion Undo/Restart and a companion touch showed them; menu "Restart level" restarted; "Back to shelf" returned to `MainActivity`. Screenshots were kept outside this repo. Not separately proven with a visible effect: A in-game (action does nothing visible in this level; the physical A reaching the activity as `BUTTON_A` and choosing menu entries is confirmed). Other agents' apps took focus often; every injection was guarded by a focus check, but one stick injection (ABS_X, 0.1 s) went out unguarded while the focus was elsewhere, and a user was also using the pad during the run.
 
 ## Companion
 
@@ -50,7 +50,7 @@ Device test 2026-12-18 (S2, serial the test device), all via `sendevent` on the 
 
 ## Device test status (Retroid Pocket Duo, 2026-12-18, run 2)
 
-Serial used: the mDNS name `the test device` (quoted). Physical display IDs: display 0 = `4630947039571902866` (port 146), companion display 2 = `4630946671160541331` (port 147). Screenshots are in the core repo's gitignored `work/sisyphus/`.
+Screenshots were kept outside this repo.
 
 Passed:
 - Debug build installs and launches; `MainActivity` lists the shelf.
@@ -70,7 +70,6 @@ Not tested:
 Problems seen and fixed or noted:
 - The RESTART label was clipped at 1280x960, so button text now shrinks to fit (fixed, re-checked on device).
 - The first launches showed a black game view with a small Android-robot image at the top left. It appeared on a first WebView start and went away on a fresh launch, and I did not find the cause. If it comes back, run `adb logcat -s PuzzleScriptView`. Console messages from the player go to that tag at debug level. Logcat on this device drops many app log lines, so use a live `logcat` while launching.
-- Another agent's Parabox app took the foreground several times, so for a short while my key events (DPAD_RIGHT twice, BUTTON_B, BUTTON_Y) went to Parabox's language screen. Later runs checked `topResumedActivity` before each key. Nothing was changed in Parabox or Butterscotch.
 
 ## Left alone
 
@@ -80,4 +79,4 @@ Problems seen and fixed or noted:
 
 ## Notebook device test (S3, 2026-12-19, Duo)
 
-Two modes (browse, edit) verified with touch on display 2 (`input -d 2`), 1280x960 at 320 dpi. Old `level_1.png` migrated into a page on first launch; SNAP, ink, text, flip, L1 flip (sendevent) and persistence across an app restart all worked. The soft keyboard appears on display 2. Screenshots: core repo `work/sisyphus/s3-*.png`. After the test the app's notebook, prefs and WebView localStorage were backed up to `work/save-backups/` in the core repo and cleared; the engine rewrites its own localStorage key on every load, so the title screen still shows "continue". Not tested: single-screen drawer, PixelCopy (Void Stranger path), keyboard panning when a note sits below the keyboard.
+Two modes (browse, edit) verified with touch on display 2 (`input -d 2`), 1280x960 at 320 dpi. Old `level_1.png` migrated into a page on first launch; SNAP, ink, text, flip, L1 flip (sendevent) and persistence across an app restart all worked. The soft keyboard appears on display 2.  After the test the app's notebook, prefs and WebView localStorage were backed up outside this repo and cleared; the engine rewrites its own localStorage key on every load, so the title screen still shows "continue". Not tested: single-screen drawer, PixelCopy (Void Stranger path), keyboard panning when a note sits below the keyboard.

@@ -1,0 +1,117 @@
+{
+  "format": 1,
+  "kind": "collection",
+  "name": "Sisyphus",
+  "type": "source-port",
+  "original_platform": "web",
+  "upstream": "https://github.com/increpare/PuzzleScript",
+  "license": "MIT",
+  "description": "Plays PuzzleScript puzzle games with native gamepad support and a notebook on the companion screen of dual-screen handhelds. No games are included: the app downloads each one from its author's public link.",
+  "genres": [
+    "puzzle"
+  ],
+  "dual_screen": true,
+  "asset_pattern": "^twinport-sisyphus.*\\.apk$",
+  "games": [
+    {
+      "id": "heroes-of-sokoban",
+      "name": "Heroes of Sokoban"
+    },
+    {
+      "id": "heroes-of-sokoban-ii-monsters",
+      "name": "Heroes of Sokoban II: Monsters"
+    },
+    {
+      "id": "heroes-of-sokoban-iii-the-bard-and-the-d",
+      "name": "Heroes of Sokoban III: The Bard and The Druid"
+    },
+    {
+      "id": "sokoban-in-3d",
+      "name": "Sokoban... in 3D!"
+    },
+    {
+      "id": "at-the-hedges-of-time",
+      "name": "At the Hedges of Time"
+    },
+    {
+      "id": "sticky-candy-puzzle-saga",
+      "name": "Sticky Candy Puzzle Saga"
+    },
+    {
+      "id": "boxes-love-boxing-gloves",
+      "name": "Boxes Love Boxing Gloves"
+    },
+    {
+      "id": "spikes-n-stuff",
+      "name": "Spikes 'n' Stuff"
+    },
+    {
+      "id": "you-re-pulleying-my-leg",
+      "name": "You're Pulleying My Leg"
+    },
+    {
+      "id": "microban",
+      "name": "Microban"
+    },
+    {
+      "id": "kettle",
+      "name": "Kettle"
+    },
+    {
+      "id": "the-legend-of-zokoban",
+      "name": "The Legend of Zokoban"
+    },
+    {
+      "id": "closure-demake",
+      "name": "Closure Demake"
+    },
+    {
+      "id": "icecrates",
+      "name": "IceCrates"
+    },
+    {
+      "id": "the-flames",
+      "name": "The Flames"
+    },
+    {
+      "id": "maera-public-works",
+      "name": "Maera Public Works"
+    },
+    {
+      "id": "seven-layer-dip",
+      "name": "Seven-Layer Dip"
+    },
+    {
+      "id": "sokobond-the-demake",
+      "name": "Sokobond: The Demake"
+    },
+    {
+      "id": "slime-swap",
+      "name": "Slime Swap"
+    },
+    {
+      "id": "a-sneeze-a-day-keeps-the-crates-away",
+      "name": "A Sneeze A Day Keeps The Crates Away"
+    },
+    {
+      "id": "splitting-headache",
+      "name": "Splitting Headache"
+    },
+    {
+      "id": "mirror-isles",
+      "name": "Mirror Isles"
+    },
+    {
+      "id": "skipping-stones-to-lonely-homes",
+      "name": "Skipping Stones to Lonely Homes"
+    },
+    {
+      "id": "cyber-lasso",
+      "name": "Cyber-Lasso"
+    },
+    {
+      "id": "vertebrae",
+      "name": "Vertebrae"
+    }
+  ]
+}
