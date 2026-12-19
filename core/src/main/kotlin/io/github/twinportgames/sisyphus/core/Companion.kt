@@ -43,6 +43,8 @@ interface CompanionHost {
     fun notesDir(): File
     /** Captures the top screen as the game shows it, for the notebook's Snap button. Null on failure. */
     fun captureTopScreen(onResult: (Bitmap?) -> Unit) { onResult(null) }
+    /** A notebook text note is being typed. The companion window may take focus only for that. */
+    fun setTextEditing(active: Boolean) {}
 }
 
 /**
@@ -58,12 +60,6 @@ interface GameCompanion {
     fun onPause() {}
     /** Shows or hides the touch Undo and Restart buttons (the touch-controls setting). The notebook stays. */
     fun setTouchButtonsVisible(visible: Boolean) {}
-    /** Gamepad L1/R1 flip notebook pages while the notebook has focus. True means consumed. */
-    fun onKey(event: KeyEvent): Boolean = false
-    /** Any other physical controller input: the game has focus again. */
-    fun onGameInput() {}
-    /** The single-screen drawer opened or closed; the notebook has focus while it is open. */
-    fun onDrawerChanged(open: Boolean) {}
     /** True while a text note is being typed, so keyboard keys must not reach the game. */
     val isTextEditing: Boolean get() = false
 }

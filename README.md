@@ -14,7 +14,7 @@ Sisyphus is a dedicated Android app for playing [PuzzleScript](https://github.co
 
 ## Notebook
 
-One notebook per game (`filesDir/puzzlescript/<id>/notes/`: `notebook.json` plus `<page>.snap.png` and `<page>.ink.png`), autosaved. Browse mode shows a large page preview with flip arrows, "+" and the page indicator; swipe the preview to flip, long-press it to delete or move the page, tap it to edit. Edit mode is full-screen with WRITE, SHOT, DRAW (pen size, eraser, colours in a popover), UNDO and DONE. Each page layers a top-screen snapshot (read from the engine canvas), freehand ink and text notes. Controller L1/R1 flip pages in browse mode while the notebook has focus (touched, or drawer open). A page is tagged "LEVEL n" at creation only if the game is showing a level. Old `level_N.png` notepad files become pages on first load. Core changes for other apps are listed in `CORE-CHANGES.md`.
+One notebook per game (`filesDir/puzzlescript/<id>/notes/`: `notebook.json` plus `<page>.snap.png` and `<page>.ink.png`), autosaved. Browse mode shows a large page preview with flip arrows, "+" and the page indicator; swipe the preview to flip, long-press it to delete or move the page, tap it to edit. Edit mode is full-screen with WRITE, SHOT, DRAW (pen size, eraser, colours in a popover), UNDO and DONE. Each page layers a top-screen snapshot (read from the engine canvas), freehand ink and text notes. The companion screen is touch-only (ADR 0015): the controller only controls the game, and the companion window never takes key focus. A page is tagged "LEVEL n" at creation only if the game is showing a level. Old `level_N.png` notepad files become pages on first load. Core changes for other apps are listed in `CORE-CHANGES.md`.
 
 ## Never ships games
 

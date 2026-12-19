@@ -39,7 +39,7 @@ class PlayActivity : Activity() {
     private var drawerHost: FrameLayout? = null
     private val handler = Handler(Looper.getMainLooper())
     private var lastState = CompanionState.EMPTY
-    private val heldKeys = mutableSetOf<Int>()
+    private val held = HeldKeys()
     private lateinit var policy: TouchControlsPolicy
     private val menuModel = PauseMenuModel()
     private lateinit var menu: PauseMenuView
@@ -78,6 +78,10 @@ class PlayActivity : Activity() {
         override fun perform(action: GameAction) = web.tapKey(if (action == GameAction.UNDO) PsKey.UNDO else PsKey.RESTART)
         override fun notesDir(): File = cache.notesDir(this@PlayActivity.game.id)
         override fun captureTopScreen(onResult: (android.graphics.Bitmap?) -> Unit) = web.captureCanvas(onResult)
+        override fun setTextEditing(active: Boolean) {
+            (presentation as? CompanionPresentation)?.setTyping(active)
+            if (active) releaseHeldKeys() // the companion window is about to take focus, so no key-up would arrive
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,10 +103,7 @@ class PlayActivity : Activity() {
         dl.addView(panel, DrawerLayout.LayoutParams((380 * resources.displayMetrics.density).toInt(), -1, Gravity.END))
         drawer = dl
         drawerHost = panel
-        dl.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
-            override fun onDrawerOpened(drawerView: View) { companion?.onDrawerChanged(true) }
-            override fun onDrawerClosed(drawerView: View) { companion?.onDrawerChanged(false) }
-        })
+
         // A small tab to open the panels in single-screen mode.
         val tab = TextView(this).apply {
             text = "PANELS"; textSize = 12f; setTextColor(0xCCFFFFFF.toInt()); setBackgroundColor(0x66000000)
@@ -189,18 +190,14 @@ class PlayActivity : Activity() {
         if (e.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e)
         if (typingNote(e)) return super.dispatchKeyEvent(e) // soft keyboard typing a notebook text note
         if (menuOpen) return menuKey(e)
-        // L1/R1 flip notebook pages while the notebook has focus; any other pad button hands focus back.
-        if (e.keyCode == KeyEvent.KEYCODE_BUTTON_L1 || e.keyCode == KeyEvent.KEYCODE_BUTTON_R1) {
-            if (companion?.onKey(e) == true) return true
-        } else if (e.action == KeyEvent.ACTION_DOWN && InputMapper.isPhysicalGamepad(e.source, e.deviceId)) companion?.onGameInput()
         if (InputMapper.isMenuKey(e.keyCode)) {
             if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) openMenu()
             return true
         }
         val ps = InputMapper.map(e.keyCode) ?: return super.dispatchKeyEvent(e)
         when (e.action) {
-            KeyEvent.ACTION_DOWN -> if (heldKeys.add(ps) || e.repeatCount > 0 && PsKey.isDirection(ps)) web.key(ps, true)
-            KeyEvent.ACTION_UP -> if (heldKeys.remove(ps)) web.key(ps, false)
+            KeyEvent.ACTION_DOWN -> if (held.down(ps, e.repeatCount > 0, PsKey.isDirection(ps))) web.key(ps, true)
+            KeyEvent.ACTION_UP -> if (held.up(ps)) web.key(ps, false)
         }
         return true
     }
@@ -213,7 +210,7 @@ class PlayActivity : Activity() {
             val sy = ev.getAxisValue(MotionEvent.AXIS_Y)
             logInput("MOTION dev=${ev.deviceId} src=0x${Integer.toHexString(ev.source)} hat=($hx,$hy) stick=($sx,$sy)")
             val dir = AxisDirection.resolve(hx, hy, sx, sy)
-            if (dir != null && InputMapper.isPhysicalGamepad(ev.source, ev.deviceId)) { noteGamepad(); companion?.onGameInput() }
+            if (dir != null && InputMapper.isPhysicalGamepad(ev.source, ev.deviceId)) noteGamepad()
             axisDir = dir
             fireDirection(repeater.update(dir, SystemClock.uptimeMillis()))
             handler.removeCallbacks(axisTicker)
@@ -243,8 +240,7 @@ class PlayActivity : Activity() {
 
     private fun openMenu() {
         if (menuOpen) return
-        heldKeys.forEach { web.key(it, false) }
-        heldKeys.clear()
+        releaseHeldKeys()
         drawer?.closeDrawers()
         menuModel.reset()
         menu.applyStyle(PixelStyle.from(lastState, resources.displayMetrics.density))
@@ -300,8 +296,22 @@ class PlayActivity : Activity() {
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun onBackPressed() = handleBack()
 
+    /** Sends key-up for every game key still held, and stops the stick and D-pad repeat. */
+    private fun releaseHeldKeys() {
+        held.releaseAll().forEach { web.key(it, false) }
+        axisDir = null
+        repeater.update(null, SystemClock.uptimeMillis())
+        handler.removeCallbacks(axisTicker)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) releaseHeldKeys()
+    }
+
     override fun onPause() {
         super.onPause()
+        releaseHeldKeys()
         companion?.onPause()
     }
 

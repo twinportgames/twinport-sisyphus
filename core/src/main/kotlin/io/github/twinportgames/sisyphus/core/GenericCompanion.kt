@@ -5,7 +5,6 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
 import android.view.Gravity
-import android.view.KeyEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -28,7 +27,6 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
     private var density = 1f
     private var root: View? = null
     private var overlayRoot: android.view.ViewGroup? = null
-    private var controlsView: TextView? = null
     private var touchRow: View? = null
     private var touchVisible = true
 
@@ -61,7 +59,6 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
         val undo = button({ "UNDO" }, 34f) { host.perform(GameAction.UNDO) }
         val restart = button({ "RESTART" }, 34f) { host.perform(GameAction.RESTART) }
         val controls = text(13f, bold = false).apply {
-            controlsView = this
             this.text = host.controlsReference.joinToString("\n")
         }
         fpsText = text(14f)
@@ -76,6 +73,7 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
             // ADR 0012: tag a page only with a level the game is showing right now.
             override fun pageTag() = lastState.takeIf { it.inLevel }?.let { "LEVEL ${it.levelNumber}" }
             override fun captureTopScreen(onResult: (android.graphics.Bitmap?) -> Unit) = host.captureTopScreen(onResult)
+            override fun onTextEditing(active: Boolean) = host.setTextEditing(active)
         }
         val book = NotebookView(context, hooks, if (host.wide) null else (330 * density).toInt(), { overlayRoot }).also { notebook = it }
 
@@ -123,7 +121,6 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
     override fun setTouchButtonsVisible(visible: Boolean) {
         touchVisible = visible
         touchRow?.visibility = if (visible) View.VISIBLE else View.GONE
-        controlsView?.visibility = if (visible) View.VISIBLE else View.GONE // the controls reference rides on the touch-controls setting
     }
 
     private fun applyStyle(s: PixelStyle) { restyle.forEach { it(s) } }
@@ -135,12 +132,6 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
         levelText?.text = if (state.inLevel) "LEVEL ${state.levelNumber}" else ""
         fpsText?.text = if (fpsOn) "${state.fps} FPS" else ""
     }
-
-    override fun onKey(event: KeyEvent) = notebook?.onKey(event) ?: false
-
-    override fun onGameInput() { notebook?.onGameInput() }
-
-    override fun onDrawerChanged(open: Boolean) { notebook?.setDrawerOpen(open) }
 
     override val isTextEditing get() = notebook?.isTextEditing ?: false
 

@@ -15,7 +15,6 @@ import android.os.Handler
 import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
-import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -38,8 +37,7 @@ import kotlin.math.min
  * Tap the preview to edit, swipe it to flip, long-press it for delete and move.
  * Edit: a full-screen layer over the companion screen with Write, Screenshot, Draw, Undo and Done.
  *
- * Gamepad L1/R1 flip pages in browse mode through [onKey], only while the notebook has focus
- * (touched, or the drawer is open), so the game keeps those buttons otherwise.
+ * Touch only (ADR 0015): flip with the arrows or a swipe. The controller never reaches the notebook.
  * Autosaves to [NotebookHooks.dir].
  */
 class NotebookView(
@@ -63,8 +61,6 @@ class NotebookView(
     private var tool = Tool.PEN
     private var snap: Bitmap? = null
     private var inkBase: Bitmap? = null
-    private var padFocus = false
-    private var drawerOpen = false
     private var status: String? = null
     private var deleteArmed = false
     private var closed = false
@@ -92,7 +88,6 @@ class NotebookView(
     private var editY = 0f
 
     val isTextEditing get() = editActive
-    val focused get() = padFocus || drawerOpen
     val isEditing get() = editorOpen
 
     private val saveRun = Runnable { save() }
@@ -173,26 +168,6 @@ class NotebookView(
         e.setPadding(style.unit, style.unit, style.unit, style.unit)
     }
 
-    // --- focus and keys ---
-
-    /** Gamepad L1/R1 flip pages in browse mode, but only while the notebook has focus. */
-    fun onKey(e: KeyEvent): Boolean {
-        val dir = when (e.keyCode) { KeyEvent.KEYCODE_BUTTON_L1 -> -1; KeyEvent.KEYCODE_BUTTON_R1 -> 1; else -> return false }
-        if (!focused || editorOpen) return false
-        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) flip(dir)
-        return true
-    }
-
-    /** Any other controller input hands focus back to the game. */
-    fun onGameInput() { if (padFocus) { padFocus = false; refreshHeader() } }
-
-    fun setDrawerOpen(open: Boolean) { drawerOpen = open; refreshHeader() }
-
-    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN && !padFocus) { padFocus = true; refreshHeader() }
-        return super.dispatchTouchEvent(ev)
-    }
-
     // --- pages ---
 
     private fun canvases() = listOfNotNull(preview, editorCanvas)
@@ -222,6 +197,7 @@ class NotebookView(
     private fun hidePageMenu() { pageMenu.visibility = GONE; deleteArmed = false; buttons.forEach { it.invalidate() } }
 
     fun flip(delta: Int) {
+        commitEdit()
         if (notebook.flip(delta)) { loadLayers(); rebuildAll(); changed() }
     }
 
@@ -344,7 +320,7 @@ class NotebookView(
         val p = notebook.current
         val head = if (p == null) "NO PAGES" else notebook.indicator
         val line2 = status ?: if (p == null) "TAP +" else (p.tag ?: "")
-        pageLabel.text = head + "\n" + line2 + (if (focused) "  L1 R1" else "")
+        pageLabel.text = head + "\n" + line2
     }
 
     private fun changed() {
@@ -358,7 +334,7 @@ class NotebookView(
         val e = edit ?: return
         val c = editorCanvas ?: return
         commitEdit()
-        editActive = true; editNote = note; editX = note?.x ?: nx; editY = note?.y ?: ny
+        editActive = true; hooks.onTextEditing(true); editNote = note; editX = note?.x ?: nx; editY = note?.y ?: ny
         val r = c.pageRect()
         e.setText(note?.text ?: "")
         e.setTextColor(note?.color ?: palette[colorIdx])
@@ -391,6 +367,7 @@ class NotebookView(
             (note ?: page.texts.lastOrNull())?.let { it.x = it.x.coerceAtMost((1f - it.text.length * 0.032f - 0.02f).coerceAtLeast(0f)) }
         }
         editNote = null
+        hooks.onTextEditing(false)
         changed()
     }
 

@@ -19,6 +19,9 @@ interface NotebookHooks {
 
     /** Captures the top screen as the game shows it, then calls [onResult] on the main thread. Null on failure. */
     fun captureTopScreen(onResult: (Bitmap?) -> Unit)
+
+    /** A text note is being typed (true) or finished (false). The app may let its companion window take focus for the keyboard, and only meanwhile. */
+    fun onTextEditing(active: Boolean) {}
 }
 
 /** Ink and text colours drawn from the game's own palette (ADR 0012). Pure integer maths, so it runs in JUnit. */
