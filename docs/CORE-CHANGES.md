@@ -54,6 +54,6 @@ API changes in core: `NotebookHooks.onTextEditing(active)` (new, default no-op),
 
 - `PixelViews.kt`, `PixelButton`: new optional `detail` (smaller second line), `tag` (right-aligned word) and `leftAligned` for list rows; `enableKeyFocus()` makes the button reachable by D-pad and stick, drawn inverted while focused, and tapped by A, Enter or D-pad centre. Existing users (companion, pause menu) are unchanged because focus is off by default.
 
-# Licence change: GPL-2.0-or-later
+# Licence change: GPL-3.0-or-later
 
-Sisyphus is now `GPL-2.0-or-later` (user decision, 2026-12-19; it was MIT). The only GPL component the vendored player ever had is RIFFWAVE.js, whose header says "GNU General Public License version 2" with no "or later", so the project took the or-later form of v2 for our code. `core/` is shared with the AGPL-3.0 Void Stranger app: GPL-2.0-or-later code may be combined into an AGPL-3.0 work (the "or later" is exercised), so copying `core/` there stays compatible. The PuzzleScript player stays MIT (credited in `NOTICE`). The original WAV encoder that replaced RIFFWAVE.js is kept (tested); it is not required by the licence now, but it leaves GPL-3.0-or-later open as a one-line change.
+Sisyphus is now `GPL-3.0-or-later` (user decision, 2026-12-19; it was MIT). The vendored player's only GPL component, RIFFWAVE.js (GPLv2 only), was replaced by an original encoder, so nothing GPLv2-only remains. Version 3 combines cleanly with the AGPL-3.0 Void Stranger app (GPLv3 section 13 allows linking with AGPLv3 code), which version 2 would not. `core/` is shared with that app, and copying it there stays compatible. The PuzzleScript player stays MIT (credited in `NOTICE`).

@@ -45,7 +45,7 @@ Sisyphus is not affiliated with PuzzleScript or any game author.
 
 ## Licence
 
-GNU General Public License, version 2 or (at your option) any later version (`GPL-2.0-or-later`), copyright Twinport contributors. The text is in `LICENSE`, and `NOTICE` lists third-party code. The PuzzleScript player Sisyphus runs is MIT-licensed and keeps that licence.
+GNU General Public License, version 3 or (at your option) any later version (`GPL-3.0-or-later`), copyright Twinport contributors. The text is in `LICENSE`, and `NOTICE` lists third-party code. The PuzzleScript player Sisyphus runs is MIT-licensed and keeps that licence.
 
 ## For developers
 
