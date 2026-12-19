@@ -10,6 +10,12 @@ For people building or changing Sisyphus. Player documentation is in `README.md`
 
 Per-game companions: implement `GameCompanion` and call `CompanionRegistry.register(gistId) { ... }`. None exist yet.
 
+## Launcher, browser and saves
+
+- `MainActivity` (start screen) and `BrowseActivity` use `LauncherUi`: pixel buttons from `core`, D-pad or stick to move, A to tap, B to go back.
+- The browser reads the official gallery list `https://www.puzzlescript.net/games_dat.js` once when the user asks (`GalleryRepo`), keeps `id`, `title` and `author` in `filesDir/gallery.json`, and downloads a game's script only when the user picks it. Entries link either a play page (`url`) or an editor page (`source`) to name the gist. The real file ends in a trailing comma, which `GalleryParser` strips.
+- Save export and import (ADR 0006): `SaveArchive` writes `notes/<gist id>/...`, `progress.json` (the player's localStorage entries, read through a hidden WebView on the `puzzlescript.net` origin by `ProgressStore`) and `games.json` (ids, titles, authors; no scripts). Import keeps the state from before as `filesDir/saves.previous.zip`, restores notebooks and progress, and downloads listed games that are missing.
+
 ## Building
 
 Needs JDK 17 and an Android SDK with platform 36 and build-tools 36.0.0. Point `local.properties` (gitignored) at the SDK. If the path has spaces, use a symlink, because sdkmanager and some Gradle tasks break on spaces.
@@ -49,5 +55,4 @@ Use the device's serial with `-s` on every command. Never run kill-server, disco
 
 ## Licence notes
 
-- The vendored PuzzleScript player is MIT, but the upstream file embeds RIFFWAVE.js v0.02, whose header says GNU GPL version 2 (`player_template.html`, search "RIFFWAVE"). An MIT app shipping a GPLv2 component is a licence question for the owner; the NOTICE lists it and does not hide it.
-- That header also carries an obfuscated third-party author email, as upstream. It is not ours and not covered by the pre-commit patterns.
+- The vendored player has two edits against upstream (see `puzzlescript/src/main/assets/puzzlescript/NOTICE.txt`). One replaces the GPLv2 RIFFWAVE.js encoder, which upstream embeds, by an original `MakeRiff` in the same script slot. It is only used when the browser has no Web Audio (`AUDIO_CONTEXT` undefined); the WebView has Web Audio, so effects go through the unchanged sfxr to AudioBuffer path. When re-vendoring a newer upstream, redo both edits.

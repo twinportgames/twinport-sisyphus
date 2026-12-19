@@ -49,3 +49,7 @@ API changes in core: `NotebookHooks.onTextEditing(active)` (new, default no-op),
 
 - `puzzlescript/.../PuzzleScriptView.kt`: `captureCanvas` reads the engine's `<canvas>` with `toDataURL`, so the snapshot has no drawer or menu in it.
 - `app/.../PlayActivity.kt`: `captureTopScreen`, keyboard-typing guard, `HeldKeys` release on focus loss, pause and menu, `setTextEditing`.
+
+# Launcher update (browser, save export)
+
+- `PixelViews.kt`, `PixelButton`: new optional `detail` (smaller second line), `tag` (right-aligned word) and `leftAligned` for list rows; `enableKeyFocus()` makes the button reachable by D-pad and stick, drawn inverted while focused, and tapped by A, Enter or D-pad centre. Existing users (companion, pause menu) are unchanged because focus is off by default.
