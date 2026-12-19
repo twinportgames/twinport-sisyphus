@@ -7,10 +7,14 @@ Sisyphus is a dedicated Android app for playing [PuzzleScript](https://github.co
 - Runs the official PuzzleScript standalone player in a WebView, fully offline.
 - Lists a shelf of 25 hand-picked games (`app/src/main/assets/shelf.json`: titles, authors, gist IDs and source pages only) and downloads any PuzzleScript game by gist ID or URL (`puzzlescript.net/play.html?p=<id>`, `editor.html?hack=<id>`, gist URLs).
 - Maps the controller's reported keycodes directly to PuzzleScript keys (no face-button layout setting): D-pad, hat and left stick move, A action, B undo, Y restart, Start/Select/Back open an in-app pause menu (Resume, Restart level, Touch controls, Back to shelf). Keyboard: arrows, X, Z, R.
-- Setting "Touch controls: Auto / On / Off" (in the pause menu). Auto hides the Undo and Restart buttons after physical gamepad input and shows them again after a touch. The notepad is always usable.
-- When a second display (`DISPLAY_CATEGORY_PRESENTATION`) is present, shows a companion screen on it: attribution, level number, big Undo and Restart buttons, a controls reference and a finger-drawing notepad saved per level. In single-screen mode the same panels sit in a slide-out drawer.
+- Setting "Touch controls: Auto / On / Off" (in the pause menu). Auto hides the Undo and Restart buttons after physical gamepad input and shows them again after a touch. The notebook is always usable.
+- When a second display (`DISPLAY_CATEGORY_PRESENTATION`) is present, shows a companion screen on it: attribution, level number, big Undo and Restart buttons, a controls reference and a paged notebook (see below). In single-screen mode the same panels sit in a slide-out drawer.
 - The companion screen uses the running game's own palette and pixel scale, and shows only what the game itself shows (no level list, names or totals).
 - No FPS counter in Sisyphus (a reusable one lives in `core`, switched off here).
+
+## Notebook
+
+One notebook per game (`filesDir/puzzlescript/<id>/notes/`: `notebook.json` plus `<page>.snap.png` and `<page>.ink.png`), autosaved. Each page layers a top-screen snapshot (SNAP, read from the engine canvas), freehand ink (pen sizes, colours from the game's palette, eraser, undo/redo) and text notes (TEXT tool: tap a spot and type; tap a note to edit, drag to move). Add, delete and reorder pages; flip with the arrows, a swipe on the page label, the HAND tool, or controller L1/R1 while the notebook has focus (touched, or drawer open). A page is tagged "LEVEL n" at creation only if the game is showing a level. Old `level_N.png` notepad files become pages on first load. Core changes for other apps are listed in `CORE-CHANGES.md`.
 
 ## Never ships games
 
@@ -18,7 +22,7 @@ No game script is bundled or committed. Games are downloaded at the user's reque
 
 ## Modules
 
-- `core`: engine-independent pieces meant to move to a shared library: touch-controls policy, pause menu, pixel-styled panels, notepad, generic companion, companion host interface, per-game companion registry, `Presentation` window.
+- `core`: engine-independent pieces meant to move to a shared library: touch-controls policy, pause menu, pixel-styled panels, paged notebook, generic companion, companion host interface, per-game companion registry, `Presentation` window.
 - `puzzlescript`: vendored engine player, `PuzzleScriptView`, `GistId`, `GistFetcher`, `GameCache`, input mapping.
 - `app`: the in-app start screen (`MainActivity`, never an Android home screen) and `PlayActivity`.
 

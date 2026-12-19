@@ -77,6 +77,7 @@ class PlayActivity : Activity() {
         override val controlsReference get() = InputMapper.controlsReference
         override fun perform(action: GameAction) = web.tapKey(if (action == GameAction.UNDO) PsKey.UNDO else PsKey.RESTART)
         override fun notesDir(): File = cache.notesDir(this@PlayActivity.game.id)
+        override fun captureTopScreen(onResult: (android.graphics.Bitmap?) -> Unit) = web.captureCanvas(onResult)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -98,6 +99,10 @@ class PlayActivity : Activity() {
         dl.addView(panel, DrawerLayout.LayoutParams((380 * resources.displayMetrics.density).toInt(), -1, Gravity.END))
         drawer = dl
         drawerHost = panel
+        dl.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+            override fun onDrawerOpened(drawerView: View) { companion?.onDrawerChanged(true) }
+            override fun onDrawerClosed(drawerView: View) { companion?.onDrawerChanged(false) }
+        })
         // A small tab to open the panels in single-screen mode.
         val tab = TextView(this).apply {
             text = "PANELS"; textSize = 12f; setTextColor(0xCCFFFFFF.toInt()); setBackgroundColor(0x66000000)
@@ -132,7 +137,7 @@ class PlayActivity : Activity() {
         if (display != null) {
             drawer?.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
             setTab(false)
-            presentation = CompanionPresentation(this, display, { e -> dispatchKeyEvent(e) }, { onTouched() }).also {
+            presentation = CompanionPresentation(this, display, { e -> if (typingNote(e)) false else dispatchKeyEvent(e) }, { onTouched() }).also {
                 it.setContentView(c.createView(it.context, host(true)))
                 it.show()
             }
@@ -174,12 +179,20 @@ class PlayActivity : Activity() {
         return super.dispatchTouchEvent(ev)
     }
 
+    /** A key from the keyboard (not the pad) while a notebook text note is being typed. */
+    private fun typingNote(e: KeyEvent) = companion?.isTextEditing == true && !InputMapper.isPhysicalGamepad(e.source, e.deviceId)
+
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         logInput("KEY ${if (e.action == KeyEvent.ACTION_DOWN) "DOWN" else "UP"} ${KeyEvent.keyCodeToString(e.keyCode)} " +
             "dev=${e.deviceId} name=${e.device?.name} src=0x${Integer.toHexString(e.source)} rep=${e.repeatCount} menu=$menuOpen")
         if (InputMapper.isPhysicalGamepad(e.source, e.deviceId)) noteGamepad()
         if (e.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e)
+        if (typingNote(e)) return super.dispatchKeyEvent(e) // soft keyboard typing a notebook text note
         if (menuOpen) return menuKey(e)
+        // L1/R1 flip notebook pages while the notebook has focus; any other pad button hands focus back.
+        if (e.keyCode == KeyEvent.KEYCODE_BUTTON_L1 || e.keyCode == KeyEvent.KEYCODE_BUTTON_R1) {
+            if (companion?.onKey(e) == true) return true
+        } else if (e.action == KeyEvent.ACTION_DOWN && InputMapper.isPhysicalGamepad(e.source, e.deviceId)) companion?.onGameInput()
         if (InputMapper.isMenuKey(e.keyCode)) {
             if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) openMenu()
             return true
@@ -200,7 +213,7 @@ class PlayActivity : Activity() {
             val sy = ev.getAxisValue(MotionEvent.AXIS_Y)
             logInput("MOTION dev=${ev.deviceId} src=0x${Integer.toHexString(ev.source)} hat=($hx,$hy) stick=($sx,$sy)")
             val dir = AxisDirection.resolve(hx, hy, sx, sy)
-            if (dir != null && InputMapper.isPhysicalGamepad(ev.source, ev.deviceId)) noteGamepad()
+            if (dir != null && InputMapper.isPhysicalGamepad(ev.source, ev.deviceId)) { noteGamepad(); companion?.onGameInput() }
             axisDir = dir
             fireDirection(repeater.update(dir, SystemClock.uptimeMillis()))
             handler.removeCallbacks(axisTicker)

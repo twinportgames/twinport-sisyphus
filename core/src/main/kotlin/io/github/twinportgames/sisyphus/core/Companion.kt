@@ -1,6 +1,8 @@
 package io.github.twinportgames.sisyphus.core
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.view.KeyEvent
 import android.view.View
 import java.io.File
 
@@ -37,8 +39,10 @@ interface CompanionHost {
     fun perform(action: GameAction)
     /** Only used by companions that show the optional FPS counter. */
     fun setFpsEnabled(enabled: Boolean) {}
-    /** Directory for this game's notepad PNGs. */
+    /** Directory for this game's notebook (JSON and PNG layers). */
     fun notesDir(): File
+    /** Captures the top screen as the game shows it, for the notebook's Snap button. Null on failure. */
+    fun captureTopScreen(onResult: (Bitmap?) -> Unit) { onResult(null) }
 }
 
 /**
@@ -52,8 +56,16 @@ interface GameCompanion {
     fun onDestroy() {}
     /** Called when the game activity pauses. */
     fun onPause() {}
-    /** Shows or hides the touch Undo and Restart buttons (the touch-controls setting). The notepad stays. */
+    /** Shows or hides the touch Undo and Restart buttons (the touch-controls setting). The notebook stays. */
     fun setTouchButtonsVisible(visible: Boolean) {}
+    /** Gamepad L1/R1 flip notebook pages while the notebook has focus. True means consumed. */
+    fun onKey(event: KeyEvent): Boolean = false
+    /** Any other physical controller input: the game has focus again. */
+    fun onGameInput() {}
+    /** The single-screen drawer opened or closed; the notebook has focus while it is open. */
+    fun onDrawerChanged(open: Boolean) {}
+    /** True while a text note is being typed, so keyboard keys must not reach the game. */
+    val isTextEditing: Boolean get() = false
 }
 
 /** Per-game companions keyed by game ID. Hand-picked games register here; others get [default]. */

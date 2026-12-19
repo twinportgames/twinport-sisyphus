@@ -76,6 +76,20 @@ class PuzzleScriptView(context: Context) : WebView(context) {
         )
     }
 
+    /**
+     * The game's own pixels: the engine's canvas as a PNG, so the shot has no drawer, menu or
+     * system bars in it. Calls [callback] on the main thread, null on failure.
+     */
+    fun captureCanvas(callback: (android.graphics.Bitmap?) -> Unit) {
+        evaluateJavascript("(function(){try{return (typeof canvas!=='undefined'&&canvas)?canvas.toDataURL('image/png'):null;}catch(e){return null;}})()") { r ->
+            val bmp = try {
+                val b64 = r?.trim('"')?.substringAfter("base64,", "").orEmpty()
+                if (b64.isEmpty()) null else android.util.Base64.decode(b64, android.util.Base64.DEFAULT).let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+            } catch (e: Exception) { null }
+            callback(bmp)
+        }
+    }
+
     fun pollState(callback: (CompanionState?) -> Unit) {
         evaluateJavascript(POLL_JS) { callback(EngineState.parse(it)) }
     }

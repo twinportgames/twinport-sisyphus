@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -12,12 +13,13 @@ import android.widget.TextView
 
 /**
  * The generic companion screen: attribution, level number, undo/restart, controls reference, FPS
- * counter and notepad, drawn in the running game's own palette and pixel scale (ADR 0012). It shows
+ * counter and paged notebook, drawn in the running game's own palette and pixel scale (ADR 0012). It shows
  * only what the game itself shows: no level list, names or totals.
  */
 class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
     private var host: CompanionHost? = null
-    private var notepad: NotepadView? = null
+    private var notebook: NotebookView? = null
+    private var lastState = CompanionState.EMPTY
     private val restyle = mutableListOf<(PixelStyle) -> Unit>()
     private var lastStyleKey = ""
     private var levelText: TextView? = null
@@ -66,9 +68,13 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
             host.setFpsEnabled(fpsOn)
             if (!fpsOn) fpsText?.text = ""
         }
-        val pad2 = NotepadView(context, host.notesDir()).also { notepad = it; restyle += { s -> it.applyStyle(s) } }
-        val clear = button({ "CLEAR" }, 16f, filled = false) { pad2.clear() }
-        val undoStroke = button({ "UNDO STROKE" }, 16f, filled = false) { pad2.undoStroke() }
+        val hooks = object : NotebookHooks {
+            override val dir get() = host.notesDir()
+            // ADR 0012: tag a page only with a level the game is showing right now.
+            override fun pageTag() = lastState.takeIf { it.inLevel }?.let { "LEVEL ${it.levelNumber}" }
+            override fun captureTopScreen(onResult: (android.graphics.Bitmap?) -> Unit) = host.captureTopScreen(onResult)
+        }
+        val book = NotebookView(context, hooks, if (host.wide) null else (330 * density).toInt()).also { notebook = it }
 
         fun row(vararg v: View) = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -86,27 +92,22 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
                 addView(fpsText)
             }
         }
-        val notes = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            val m = pad / 3
-            val padParams = if (host.wide) LinearLayout.LayoutParams(-1, 0, 1f) else LinearLayout.LayoutParams(-1, (280 * density).toInt())
-            addView(pad2, padParams.apply { setMargins(m, m, m, m) })
-            addView(row(undoStroke, clear), LinearLayout.LayoutParams(-1, (52 * density).toInt()))
-        }
+        val notes = book
+        val notesParams = if (host.wide) LinearLayout.LayoutParams(0, -1, 0.55f) else LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad }
 
         val content = LinearLayout(context).apply {
             setPadding(pad, pad, pad, pad)
             if (host.wide) {
                 orientation = LinearLayout.HORIZONTAL
                 addView(info, LinearLayout.LayoutParams(0, -1, 0.45f))
-                addView(notes, LinearLayout.LayoutParams(0, -1, 0.55f))
+                addView(notes, notesParams)
             } else {
                 orientation = LinearLayout.VERTICAL
                 addView(info, LinearLayout.LayoutParams(-1, -2))
-                addView(notes, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad })
+                addView(notes, notesParams)
             }
         }
-        restyle += { s -> content.setBackgroundColor(s.bg) }
+        restyle += { s -> content.setBackgroundColor(s.bg); book.applyStyle(s) }
         val v = if (host.wide) content else ScrollView(context).apply { addView(content); restyle += { s -> setBackgroundColor(s.bg) } }
         root = v
         applyStyle(PixelStyle.from(CompanionState.EMPTY, density))
@@ -121,15 +122,22 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
     private fun applyStyle(s: PixelStyle) { restyle.forEach { it(s) } }
 
     override fun onState(state: CompanionState) {
+        lastState = state
         val key = "${state.background}|${state.foreground}|${state.pixelScale}"
         if (key != lastStyleKey) { lastStyleKey = key; applyStyle(PixelStyle.from(state, density)) }
         levelText?.text = if (state.inLevel) "LEVEL ${state.levelNumber}" else ""
         fpsText?.text = if (fpsOn) "${state.fps} FPS" else ""
-        if (state.inLevel) notepad?.switchTo("level_${state.levelNumber}")
-        else if (notepad != null && state.levelNumber == 0) notepad?.switchTo("level_0")
     }
 
-    override fun onDestroy() { notepad?.save() }
+    override fun onKey(event: KeyEvent) = notebook?.onKey(event) ?: false
 
-    override fun onPause() { notepad?.save() }
+    override fun onGameInput() { notebook?.onGameInput() }
+
+    override fun onDrawerChanged(open: Boolean) { notebook?.setDrawerOpen(open) }
+
+    override val isTextEditing get() = notebook?.isTextEditing ?: false
+
+    override fun onDestroy() { notebook?.close() }
+
+    override fun onPause() { notebook?.save() }
 }
