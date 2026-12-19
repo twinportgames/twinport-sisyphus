@@ -77,3 +77,7 @@ Problems seen and fixed or noted:
 - GLOSSARY.md defines "Companion" as a separate native app; the companion screen here uses that word for the screen content. Code says "companion screen" where possible.
 - Launcher UI is functional only; a design pass comes later.
 - The `shelf.json` source page for several games is the gist page, not an author page.
+
+## Notebook device test (S3, 2026-12-19, Duo)
+
+Two modes (browse, edit) verified with touch on display 2 (`input -d 2`), 1280x960 at 320 dpi. Old `level_1.png` migrated into a page on first launch; SNAP, ink, text, flip, L1 flip (sendevent) and persistence across an app restart all worked. The soft keyboard appears on display 2. Screenshots: core repo `work/sisyphus/s3-*.png`. After the test the app's notebook, prefs and WebView localStorage were backed up to `work/save-backups/` in the core repo and cleared; the engine rewrites its own localStorage key on every load, so the title screen still shows "continue". Not tested: single-screen drawer, PixelCopy (Void Stranger path), keyboard panning when a note sits below the keyboard.

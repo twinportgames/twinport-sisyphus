@@ -27,6 +27,8 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
     private var fpsOn = false
     private var density = 1f
     private var root: View? = null
+    private var overlayRoot: android.view.ViewGroup? = null
+    private var controlsView: TextView? = null
     private var touchRow: View? = null
     private var touchVisible = true
 
@@ -59,6 +61,7 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
         val undo = button({ "UNDO" }, 34f) { host.perform(GameAction.UNDO) }
         val restart = button({ "RESTART" }, 34f) { host.perform(GameAction.RESTART) }
         val controls = text(13f, bold = false).apply {
+            controlsView = this
             this.text = host.controlsReference.joinToString("\n")
         }
         fpsText = text(14f)
@@ -74,7 +77,7 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
             override fun pageTag() = lastState.takeIf { it.inLevel }?.let { "LEVEL ${it.levelNumber}" }
             override fun captureTopScreen(onResult: (android.graphics.Bitmap?) -> Unit) = host.captureTopScreen(onResult)
         }
-        val book = NotebookView(context, hooks, if (host.wide) null else (330 * density).toInt()).also { notebook = it }
+        val book = NotebookView(context, hooks, if (host.wide) null else (330 * density).toInt(), { overlayRoot }).also { notebook = it }
 
         fun row(vararg v: View) = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -93,13 +96,13 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
             }
         }
         val notes = book
-        val notesParams = if (host.wide) LinearLayout.LayoutParams(0, -1, 0.55f) else LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad }
+        val notesParams = if (host.wide) LinearLayout.LayoutParams(0, -1, 0.72f) else LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad }
 
         val content = LinearLayout(context).apply {
             setPadding(pad, pad, pad, pad)
             if (host.wide) {
                 orientation = LinearLayout.HORIZONTAL
-                addView(info, LinearLayout.LayoutParams(0, -1, 0.45f))
+                addView(info, LinearLayout.LayoutParams(0, -1, 0.28f))
                 addView(notes, notesParams)
             } else {
                 orientation = LinearLayout.VERTICAL
@@ -109,14 +112,18 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
         }
         restyle += { s -> content.setBackgroundColor(s.bg); book.applyStyle(s) }
         val v = if (host.wide) content else ScrollView(context).apply { addView(content); restyle += { s -> setBackgroundColor(s.bg) } }
-        root = v
+        val overlay = android.widget.FrameLayout(context).apply { addView(v, android.widget.FrameLayout.LayoutParams(-1, -1)) }
+        overlayRoot = overlay
+        restyle += { s -> overlay.setBackgroundColor(s.bg) }
+        root = overlay
         applyStyle(PixelStyle.from(CompanionState.EMPTY, density))
-        return v
+        return overlay
     }
 
     override fun setTouchButtonsVisible(visible: Boolean) {
         touchVisible = visible
         touchRow?.visibility = if (visible) View.VISIBLE else View.GONE
+        controlsView?.visibility = if (visible) View.VISIBLE else View.GONE // the controls reference rides on the touch-controls setting
     }
 
     private fun applyStyle(s: PixelStyle) { restyle.forEach { it(s) } }
