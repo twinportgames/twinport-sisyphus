@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 
-/** The vendored player must stay free of GPL code (the app is MIT) and still offer the sound fallback entry point. */
+/** The vendored player carries our original WAV encoder instead of upstream's RIFFWAVE.js (GPLv2-only); keep that edit and the fallback entry point. */
 class TemplateLicenceTest {
     private val template = File("src/main/assets/puzzlescript/player_template.html").readText()
 

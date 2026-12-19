@@ -1,7 +1,9 @@
 Sisyphus
 ========
 
-Copyright (c) 2026 Twinport contributors. Licensed under the MIT licence (see LICENSE).
+Copyright (c) 2026 Twinport contributors. Licensed under the GNU General Public License, version 2 or (at your option) any
+later version (SPDX: GPL-2.0-or-later). LICENSE holds the text of version 2. The vendored PuzzleScript player below keeps its
+own MIT licence, which is compatible. The complete source of every build is this repository.
 
 This app contains no PuzzleScript games. Each game is downloaded at the user's request from its author's public link and
 belongs to its author. Sisyphus is not affiliated with or endorsed by PuzzleScript or any game author.
@@ -12,7 +14,7 @@ The player in puzzlescript/src/main/assets/puzzlescript/player_template.html is 
 Copyright (c) 2013 Stephen Lavelle (increpare) and contributors, MIT licence (puzzlescript/src/main/assets/puzzlescript/
 LICENSE-PuzzleScript.txt). Upstream: https://github.com/increpare/PuzzleScript, commit 8abf7da0ba8a5d183751933387fb23f2be890999.
 Two edits: a contact address in an error message was replaced by plain text, and the GPL-2.0 RIFFWAVE.js WAV encoder
-was replaced by a small original encoder with the same interface (MakeRiff), so no GPL code remains. Details: puzzlescript/src/main/assets/puzzlescript/NOTICE.txt.
+was replaced by a small original encoder with the same interface (MakeRiff) (upstream embeds it under GPL version 2 only). Details: puzzlescript/src/main/assets/puzzlescript/NOTICE.txt.
 
 Third-party code inside the PuzzleScript player (as marked in the upstream file)
 -------------------------------------------------------------------------------
