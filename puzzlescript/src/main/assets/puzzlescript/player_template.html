@@ -130,7 +130,9 @@ body.player-shell:not(.touch-enabled) #homepagelink { font-size: 16px; line-heig
     .player-button:hover:not(:disabled) svg { opacity: 1; }
 }
 .player-button:active:not(:disabled)::before, .player-button.is-held::before { opacity: .26; }
-.player-button:focus-visible, .player-menu :is(button, input, select, a):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.player-menu :is(button, input, select, a):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* Sisyphus: the app sends every gamepad key straight to the engine, so a toolbar button never has keyboard focus to show. Android still hands the WebView focus on the first key, which would ring the sound button. */
+.player-button:focus, .player-button:focus-visible { outline: none; }
 #gameCanvas:focus, .player-menu-panel:focus { outline: none; }
 .player-button:disabled { opacity: .3; cursor: default; }
 .player-button[hidden], .player-shell:not(.touch-enabled) .touch-control { display: none; }
