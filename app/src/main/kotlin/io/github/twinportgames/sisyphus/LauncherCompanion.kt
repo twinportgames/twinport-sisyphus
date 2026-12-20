@@ -14,7 +14,7 @@ import io.github.twinportgames.sisyphus.core.Prefs
  * the launcher: keys that reach the companion window are handed back to [activity].
  */
 class LauncherCompanion(private val activity: Activity) {
-    private val dm = activity.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+    private val dm by lazy { activity.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager } // not before onCreate
     private var shown: CompanionPresentation? = null
 
     private val listener = object : DisplayManager.DisplayListener {

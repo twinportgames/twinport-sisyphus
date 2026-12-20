@@ -48,8 +48,8 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
         }
         levelText = text(PixelFont.unit(context, 3.2f), Paper.INK).apply { this.text = " " }
 
-        val undo = PixelButton(context, { "UNDO" }) { host.perform(GameAction.UNDO) }.also { it.filled = true; it.textSizePx = 34f * density }
-        val restart = PixelButton(context, { "RESTART" }) { host.perform(GameAction.RESTART) }.also { it.textSizePx = 34f * density }
+        val undo = PixelButton(context, { "UNDO" }) { host.perform(GameAction.UNDO) }.also { it.filled = true; it.textSizePx = 26f * density }
+        val restart = PixelButton(context, { "RESTART" }) { host.perform(GameAction.RESTART) }.also { it.textSizePx = 26f * density }
         val buttons = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(undo, LinearLayout.LayoutParams(0, -1, 1f).apply { rightMargin = gap / 2 })

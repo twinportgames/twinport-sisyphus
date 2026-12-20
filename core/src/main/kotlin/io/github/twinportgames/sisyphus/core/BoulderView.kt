@@ -112,7 +112,8 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
 
         drawHill(c)
         drawFlag(c)
-        drawCounter(c)
+        // The count steps aside while the line fills the screen, and comes back as it fades.
+        if (physics.overlay < 1f) drawCounter(c, 1f - physics.overlay)
         if (physics.overlay > 0f) drawLine(c, physics.overlay)
         drawBoulder(c, halo = physics.overlay > 0f)
         if (moving) postInvalidateOnAnimation() else last = 0L
@@ -147,13 +148,15 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
         }
     }
 
-    private fun drawCounter(c: Canvas) {
+    private fun drawCounter(c: Canvas, alpha: Float) {
         val lu = max(2, b / 2); val nu = max(3, b)
         val x = 5f * b; val y0 = 5f * b
         text.textSize = PixelFont.size(lu); text.letterSpacing = PixelFont.tracking(2); text.color = Paper.INK_SOFT
+        text.alpha = (255 * alpha).toInt()
         PixelFont.draw(c, "SUMMITS", x, y0 + 7 * lu, text)
         text.textSize = PixelFont.size(nu); text.letterSpacing = 0f
         text.color = if (physics.flagUp) Paper.BLUE else Paper.INK
+        text.alpha = (255 * alpha).toInt()
         val n = physics.summits.toString()
         val base = y0 + 7 * lu + 4 * lu + 7 * nu
         PixelFont.draw(c, n, x, base, text)

@@ -109,8 +109,8 @@ class NotebookView(
         val browse = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         preview = PageCanvas(context, editor = false)
         browse.addView(preview, if (canvasHeightPx != null) LinearLayout.LayoutParams(-1, canvasHeightPx) else LinearLayout.LayoutParams(-1, 0, 1f))
-        val prev = button({ "\u25C0" }, 30f, true) { flip(-1) }
-        val next = button({ "\u25B6" }, 30f, true) { flip(1) }
+        val prev = button({ "\u25C0" }, 30f) { flip(-1) }
+        val next = button({ "\u25B6" }, 30f) { flip(1) }
         val add = button({ "+" }, 34f, true) { addPageNow() }
         pageLabel = TextView(context).apply {
             PixelFont.style(this, PixelFont.unit(context, 1.6f), 1); gravity = Gravity.CENTER
