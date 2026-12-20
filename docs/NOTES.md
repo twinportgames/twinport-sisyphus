@@ -46,7 +46,7 @@ Device test 2026-12-18 (S2, the test device), all via `sendevent` on the pad nod
 - Style from the engine: `state.bgcolor`, `state.fgcolor` and cell width / sprite size, polled every 400 ms. Panels are flat, notched-corner, non-anti-aliased, monospace.
 - Level number counts reached non-message levels only. No total, list or names.
 - Notepad PNGs: `filesDir/puzzlescript/<id>/notes/level_<n>.png`, transparent with ink in the game's text colour. Strokes undo one at a time until the page is saved (level change or pause), then the page is flattened.
-- Notepad pages are stretched to the view, so the drawer and companion screen (different aspect) distort old notes slightly.
+- Notebook pages are drawn in a fixed 4:3 box (`PageGeometry.fit`), so the drawer and the companion screen show them undistorted. (An older note here said pages were stretched; that was fixed before v0.1.0.)
 
 ## Device test status (Retroid Pocket Duo, 2026-12-18, run 2)
 

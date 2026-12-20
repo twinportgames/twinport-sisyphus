@@ -27,7 +27,9 @@ class LauncherCompanion(private val activity: Activity) {
 
     fun onPause() { dm.unregisterDisplayListener(listener); dismiss() }
 
-    private fun target(): Display? = dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).firstOrNull()
+    /** The same choice as the game's companion (PlayActivity): the first presentation display that is not the main one. */
+    private fun target(): Display? = dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+        .firstOrNull { it.displayId != Display.DEFAULT_DISPLAY }
 
     private fun refresh() {
         val d = target()

@@ -64,7 +64,7 @@ class PlayActivity : Activity() {
 
     private val poller = object : Runnable {
         override fun run() {
-            web.pollState { st ->
+            web.pollState(prefs.fpsCounter) { st ->
                 if (st != null) { lastState = st; companion?.onState(st) }
             }
             handler.postDelayed(this, 400)
@@ -106,8 +106,9 @@ class PlayActivity : Activity() {
 
         // A small tab to open the panels in single-screen mode.
         val tab = TextView(this).apply {
-            text = "PANELS"; textSize = 12f; setTextColor(0xCCFFFFFF.toInt()); setBackgroundColor(0x66000000)
-            setPadding(24, 8, 24, 8)
+            text = "PANELS"; PixelFont.style(this, PixelFont.unit(context, 1.2f), 2)
+            setTextColor(Paper.WHITE); setBackgroundColor(Paper.INK)
+            setPadding(24, 12, 24, 12)
             setOnClickListener { dl.openDrawer(Gravity.END) }
             visibility = View.GONE
         }

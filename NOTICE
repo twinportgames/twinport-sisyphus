@@ -23,8 +23,15 @@ Third-party code inside the PuzzleScript player (as marked in the upstream file)
 
 Fonts
 -----
-No font files are bundled. The player uses the device's monospace font ("Courier New", Courier, monospace); the app UI uses
-Android system fonts.
+The app UI uses one bundled font, core/src/main/assets/fonts/puzzlescript-pixel.ttf ("Twinport PuzzleScript Pixel"). Its
+glyphs are the PuzzleScript engine's own 5x12 pixel font, taken unchanged from the font table in the player above
+(Copyright (c) 2013 Stephen Lavelle (increpare) and contributors, MIT licence; the licence text ships beside the font as
+core/src/main/assets/fonts/LICENSE-PuzzleScript.txt). scripts/make-pixel-font.py builds the TTF from that table. The
+player itself draws text with the device's monospace font ("Courier New", Courier, monospace).
+
+Quotation
+---------
+The launcher's second screen quotes Albert Camus, "The Myth of Sisyphus" (1942): "One must imagine Sisyphus happy." 
 
 Android libraries
 -----------------

@@ -27,13 +27,24 @@ Sisyphus is an Android app for playing [PuzzleScript](https://www.puzzlescript.n
 | Start, Select, Back | Open or close the pause menu (Resume, Restart level, Touch controls, Back to shelf) |
 | Keyboard | Arrow keys, X, Z (undo), R (restart) |
 
-The app uses the button codes your device reports, so which physical button is A or B follows your handheld's own setting. Touch controls (pause menu) can be Auto, On or Off. Auto hides the on-screen Undo and Restart buttons while you use a gamepad and shows them again when you touch the screen.
+The app uses the button codes your device reports, so which physical button is A or B follows your handheld's own setting. Touch controls (launcher Settings or the pause menu) can be Auto, On or Off. Auto hides the on-screen Undo and Restart buttons while you use a gamepad and shows them again when you touch the screen.
 
 ## Companion screen
 
-When a second display is present, Sisyphus shows a companion screen on it: the game's title and author, the level number, large Undo and Restart buttons, a controls reference and the notebook. It uses the running game's own colours and shows only what the game itself shows. It is touch-only: the controller always drives the game. On a single-screen device the same panels sit in a slide-out drawer.
+When a second display is present, Sisyphus shows a companion screen on it: the game's title and author on a plate in the game's own colours, the level number, large Undo and Restart buttons, a controls reference and the notebook. It shows only what the game itself shows. It is touch-only: the controller always drives the game. On a single-screen device the same panels sit in a slide-out drawer.
 
 ![Kettle by Stephen Lavelle on its first level: the game on the main display (left), and the companion on the second display (right) with the title, LEVEL 1, Undo and Restart, the controls and an empty notebook](docs/screenshots/kettle-side-by-side.png)
+
+## Settings
+
+At the bottom of the start screen:
+
+- **FPS counter** (Off, On): shows the frame rate the player is drawn at, in the notebook's header on the companion screen.
+- **Touch controls** (Auto, On, Off): see Controls.
+
+## The boulder
+
+While the start screen or the gallery is open, the second display shows a boulder at the foot of a hill. Drag it up. It gets heavier the higher it goes, and when it reaches the flag your SUMMITS count goes up by one. Then it rolls back down, as it always does. One must imagine Sisyphus happy.
 
 ## Notebook
 
@@ -48,7 +59,8 @@ Your game progress (kept by the PuzzleScript player), downloaded games and noteb
 
 ## Credits
 
-- [PuzzleScript](https://github.com/increpare/PuzzleScript) by Stephen Lavelle (increpare) and contributors, MIT licence. Sisyphus runs its standalone player.
+- [PuzzleScript](https://github.com/increpare/PuzzleScript) by Stephen Lavelle (increpare) and contributors, MIT licence. Sisyphus runs its standalone player, and its interface uses the PuzzleScript engine's own pixel font.
+- "One must imagine Sisyphus happy" is from Albert Camus, *The Myth of Sisyphus* (1942).
 - Every game is the work of its author, shown with attribution and a link to the source. The shelf includes games by Jonah Ostroff, Alan Hazelden, Tyler Glaiel, David Skinner, Joshua Minor, Stephen Lavelle, beekie, galactical, Rosden Shadow, CHz, wryandbeary and Ali Nikkhah. If you are an author and want a game removed from the shelf, open an issue.
 - Third-party code inside the player and its licences: see `NOTICE`.
 - The launcher and gallery screenshots show Sisyphus's own screens; the game titles and authors listed in them are their authors'. The play screenshot shows the first level of [Kettle](https://github.com/increpare/PuzzleScript/blob/master/src/demo/kettle.txt) by Stephen Lavelle (increpare), which ships in the MIT-licensed PuzzleScript repository.

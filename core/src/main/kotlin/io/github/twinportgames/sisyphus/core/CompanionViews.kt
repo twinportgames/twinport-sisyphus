@@ -84,7 +84,7 @@ class NotebookHeader(context: Context) : View(context) {
         val base = PixelFont.capBaseline(h / 2f, unit)
         text.color = Paper.INK
         PixelFont.draw(c, "NOTEBOOK", f + 4 * unit, base, text)
-        val rate = fps ?: return
+        val rate = fps?.takeIf { it > 0 } ?: return
         val s = "$rate FPS"
         val tw = text.measureText(s)
         val cell = tw + 8 * unit
