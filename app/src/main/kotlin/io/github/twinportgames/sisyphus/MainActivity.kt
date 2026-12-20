@@ -9,6 +9,8 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.widget.EditText
 import android.widget.TextView
+import io.github.twinportgames.sisyphus.core.Prefs
+import io.github.twinportgames.sisyphus.core.TouchControlsMode
 import io.github.twinportgames.sisyphus.puzzlescript.*
 import java.io.File
 import java.text.SimpleDateFormat
@@ -29,6 +31,7 @@ class MainActivity : Activity() {
     private var pendingStatus: String? = null
     private val io = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
+    private val boulder = LauncherCompanion(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,7 +46,10 @@ class MainActivity : Activity() {
         // A game may have been downloaded in the browser, or played, meanwhile.
         if (::ui.isInitialized) { val keep = status.text; render(); status.text = keep }
         refreshLevels()
+        boulder.onResume()
     }
+
+    override fun onPause() { boulder.onPause(); super.onPause() }
 
     override fun onDestroy() { progress.close(); super.onDestroy() }
 
@@ -97,6 +103,14 @@ class MainActivity : Activity() {
 
         ui.section("Saves")
         ui.buttonPair(ui.button({ "EXPORT SAVES" }) { exportSaves() }, ui.button({ "IMPORT SAVES" }) { pickSaveImport() })
+
+        val prefs = Prefs(this)
+        ui.section("Settings")
+        ui.settingRow("set:fps", "FPS counter", "Shows frames per second on the second screen.", listOf("OFF", "ON"),
+            { if (prefs.fpsCounter) 1 else 0 }) { prefs.fpsCounter = it == 1 }
+        val modes = TouchControlsMode.entries
+        ui.settingRow("set:touch", "Touch controls", "Undo and Restart buttons. Auto hides them after gamepad use.",
+            modes.map { it.label.uppercase() }, { prefs.touchControls.ordinal }) { prefs.touchControls = modes[it] }
         ui.note("Games belong to their authors. Each game shows its author and a link to its source.")
         ui.show(keep, first ?: gallery)
     }

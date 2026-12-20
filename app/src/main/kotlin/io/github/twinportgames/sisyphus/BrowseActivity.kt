@@ -29,6 +29,11 @@ class BrowseActivity : Activity() {
     private var busy = false
     private val io = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
+    private val boulder = LauncherCompanion(this)
+
+    override fun onResume() { super.onResume(); boulder.onResume() }
+
+    override fun onPause() { boulder.onPause(); super.onPause() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

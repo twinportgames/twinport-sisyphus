@@ -12,6 +12,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("fps", false)
         set(v) { sp.edit().putBoolean("fps", v).apply() }
 
+    /** How many times the launcher's boulder reached the flag. Kept only here (ADR 0017). */
+    var summits: Int
+        get() = sp.getInt("summits", 0)
+        set(v) { sp.edit().putInt("summits", v).apply() }
+
     var touchControls: TouchControlsMode
         get() = TouchControlsMode.parse(sp.getString("touch_controls", null))
         set(v) { sp.edit().putString("touch_controls", v.name).apply() }
