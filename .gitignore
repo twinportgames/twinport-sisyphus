@@ -16,6 +16,12 @@ keystore.properties
 # Game data, caches, device captures (never commit games)
 puzzlescript-cache/
 filesDir/
-screenshots/
+/screenshots/
 *.script.txt
 **/script.txt
+
+# Impeccable working files: mockups and references stay local
+.impeccable/mocks/
+.impeccable/ref/
+.impeccable/questions/
+.impeccable/brief-body.md

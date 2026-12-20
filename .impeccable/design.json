@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T00:00:00Z",
+  "title": "Design System: Sisyphus",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "#F7F7F4",
+        "tonalRamp": [
+          "#313131",
+          "#636362",
+          "#949492",
+          "#C6C6C3",
+          "#F7F7F4",
+          "#F9F9F7",
+          "#FCFCFB",
+          "#FEFEFD"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Grid Line",
+        "canonical": "#D3DBFB",
+        "tonalRamp": [
+          "#2A2C32",
+          "#545864",
+          "#7F8397",
+          "#A9AFC9",
+          "#D3DBFB",
+          "#E0E6FC",
+          "#EDF1FD",
+          "#F8FAFE"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Drafting Ink",
+        "canonical": "#16181D",
+        "tonalRamp": [
+          "#040506",
+          "#090A0C",
+          "#0D0E11",
+          "#121317",
+          "#16181D",
+          "#5C5D61",
+          "#A2A3A5",
+          "#DCDCDD"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Pencil",
+        "canonical": "#4A4E5A",
+        "tonalRamp": [
+          "#0F1012",
+          "#1E1F24",
+          "#2C2F36",
+          "#3B3E48",
+          "#4A4E5A",
+          "#80838C",
+          "#B7B8BD",
+          "#E4E4E6"
+        ]
+      },
+      "blue": {
+        "role": "primary",
+        "displayName": "Drafting Blue",
+        "canonical": "#2F5BFF",
+        "tonalRamp": [
+          "#091233",
+          "#132466",
+          "#1C3799",
+          "#2649CC",
+          "#2F5BFF",
+          "#6D8CFF",
+          "#ACBDFF",
+          "#E0E6FF"
+        ]
+      },
+      "blue-tint": {
+        "role": "neutral",
+        "displayName": "Blue Wash",
+        "canonical": "#E6ECFF",
+        "tonalRamp": [
+          "#2E2F33",
+          "#5C5E66",
+          "#8A8E99",
+          "#B8BDCC",
+          "#E6ECFF",
+          "#EEF2FF",
+          "#F5F7FF",
+          "#FBFCFF"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#333333",
+          "#666666",
+          "#999999",
+          "#CCCCCC",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Screen titles only, built from 5x5 CellFont cells at 8dp."
+      },
+      "title": {
+        "displayName": "Row title",
+        "purpose": "Game title on a row."
+      },
+      "body": {
+        "displayName": "Note",
+        "purpose": "Notes under the header and at list feet."
+      },
+      "input": {
+        "displayName": "Input",
+        "purpose": "Text field entry and hint."
+      },
+      "detail": {
+        "displayName": "Author line",
+        "purpose": "by Author under a row title."
+      },
+      "label-action": {
+        "displayName": "Button label",
+        "purpose": "Tracked caps on buttons."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Section headings, status words, status band."
+      },
+      "label-confirm": {
+        "displayName": "Confirm word",
+        "purpose": "The armed DELETE? word."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "cell-title-sweep",
+        "value": "420ms, DecelerateInterpolator(2), diagonal left-to-right fill",
+        "purpose": "Wordmark cells fill in once per title per launch; never on re-render."
+      }
+    ],
+    "breakpoints": [],
+    "grid": {
+      "cell": "24dp",
+      "step": "8dp",
+      "line": "max(1px, round(density/2)) on whole pixels, offset to the content edge",
+      "rule": "2dp box rules; 4dp on the focused field",
+      "mark": "2.5dp square-capped strokes"
+    },
+    "scope": "Launcher and gallery chrome only. Play screen, pause menu and companion use each game's own palette and pixel scale (ADR 0012) via core/PixelViews.kt."
+  },
+  "components": [
+    {
+      "name": "Game Row",
+      "kind": "custom",
+      "refersTo": "game-row",
+      "description": "One game per row in a ruled table: title, author, status word, square side cells with drawn marks.",
+      "html": "<div class=\"ds-table\"><div class=\"ds-tr\"><button class=\"ds-row\"><span class=\"ds-cur\"></span><span class=\"ds-tt\"><b>Microban</b><small>by David Skinner</small></span><span class=\"ds-st\">PLAY</span></button><button class=\"ds-cell\" aria-label=\"Open source\"><svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\"><path d=\"M5 19L19 5M19 5H10M19 5V14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"square\"/></svg></button><button class=\"ds-cell\" aria-label=\"Delete\"><svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\"><path d=\"M5 5L19 19M5 19L19 5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"square\"/></svg></button></div></div>",
+      "css": ".ds-tr{display:flex;height:72px} .ds-row,.ds-cell{background:#F7F7F4;color:#16181D;border:2px solid #16181D;border-radius:0;font-family: Roboto, sans-serif;cursor:pointer} .ds-row{flex:1;display:flex;align-items:center;padding:0 16px;text-align:left} .ds-cell{width:72px;border-left:none;display:flex;align-items:center;justify-content:center} .ds-cur{width:8px;height:8px;margin-right:12px} .ds-tt{flex:1;display:flex;flex-direction:column} .ds-tt b{font-size:20px;font-weight:700} .ds-tt small{font-size:14px;color:#4A4E5A} .ds-st{font-size:14px;font-weight:500;letter-spacing:.12em} .ds-row:focus-visible,.ds-row:hover,.ds-cell:focus-visible,.ds-cell:hover{background:#2F5BFF;border-color:#2F5BFF;color:#fff;outline:none} .ds-row:focus-visible .ds-cur,.ds-row:hover .ds-cur{background:#fff} .ds-row:focus-visible small,.ds-row:hover small{color:#fff} .ds-row:active,.ds-cell:active{background:#16181D;border-color:#16181D;color:#fff}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action per screen (GALLERY): blue outline and label with the diagonal slash.",
+      "html": "<button class=\"ds-btn-primary\"><span class=\"ds-cur\"></span>GALLERY<i class=\"ds-slash\"></i></button>",
+      "css": ".ds-btn-primary{display:flex;align-items:center;width:192px;height:48px;padding:0 16px;background:#F7F7F4;color:#2F5BFF;border:2px solid #2F5BFF;border-radius:0;font-family: Roboto, sans-serif;font-size:18px;font-weight:500;letter-spacing:.1em;cursor:pointer} .ds-btn-primary .ds-cur{width:0;height:8px} .ds-slash{margin-left:auto;width:17px;height:17px;background:linear-gradient(to top right,transparent calc(50% - 1.5px),currentColor calc(50% - 1.5px),currentColor calc(50% + 1.5px),transparent calc(50% + 1.5px))} .ds-btn-primary:focus-visible,.ds-btn-primary:hover{background:#2F5BFF;color:#fff;outline:none} .ds-btn-primary:focus-visible .ds-cur,.ds-btn-primary:hover .ds-cur{width:8px;margin-right:12px;background:#fff} .ds-btn-primary:active{background:#16181D;border-color:#16181D;color:#fff}"
+    },
+    {
+      "name": "Action Button",
+      "kind": "button",
+      "refersTo": "button-action",
+      "description": "Secondary actions (BACK, SEARCH, DOWNLOAD, EXPORT SAVES): ink outline, centred caps; focus adds cursor cell and slash.",
+      "html": "<button class=\"ds-btn\"><span class=\"ds-cur\"></span><span class=\"ds-lb\">BACK</span><i class=\"ds-slash\"></i></button>",
+      "css": ".ds-btn{display:flex;align-items:center;width:192px;height:48px;padding:0 16px;background:#F7F7F4;color:#16181D;border:2px solid #16181D;border-radius:0;font-family: Roboto, sans-serif;font-size:18px;font-weight:500;letter-spacing:.1em;cursor:pointer} .ds-lb{flex:1;text-align:center} .ds-btn .ds-cur,.ds-btn .ds-slash{display:none} .ds-slash{width:17px;height:17px;margin-left:16px;background:linear-gradient(to top right,transparent calc(50% - 1.5px),currentColor calc(50% - 1.5px),currentColor calc(50% + 1.5px),transparent calc(50% + 1.5px))} .ds-btn:focus-visible,.ds-btn:hover{background:#2F5BFF;border-color:#2F5BFF;color:#fff;outline:none} .ds-btn:focus-visible .ds-cur,.ds-btn:hover .ds-cur{display:block;width:8px;height:8px;margin-right:12px;background:#fff} .ds-btn:focus-visible .ds-slash,.ds-btn:hover .ds-slash{display:block} .ds-btn:active{background:#16181D;border-color:#16181D;color:#fff}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Search or gist ID entry, paired with its action button; focus changes fill and rule weight.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search title or author\">",
+      "css": ".ds-input{height:48px;box-sizing:border-box;width:100%;padding:0 16px;background:#fff;color:#16181D;border:2px solid #16181D;border-radius:0;font-family: Roboto, sans-serif;font-size:17px;caret-color:#16181D} .ds-input::placeholder{color:#4A4E5A} .ds-input:focus{background:#E6ECFF;border:4px solid #2F5BFF;padding:0 14px;outline:none}"
+    },
+    {
+      "name": "Section Heading",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "The heading of each list: tracked blue caps with a hairline to the right edge.",
+      "html": "<div class=\"ds-sec\"><span>ON THIS DEVICE</span><i></i></div>",
+      "css": ".ds-sec{display:flex;align-items:center;height:24px;font-family: Roboto, sans-serif;font-size:14px;font-weight:500;letter-spacing:.12em;color:#2F5BFF} .ds-sec i{flex:1;height:1px;margin-left:16px;background:#2F5BFF}"
+    },
+    {
+      "name": "Status Band",
+      "kind": "custom",
+      "refersTo": "status-band",
+      "description": "One line of progress or error on a pale blue band; hidden when empty.",
+      "html": "<div class=\"ds-status\">143 GAMES IN THE GALLERY.</div>",
+      "css": ".ds-status{min-height:24px;display:flex;align-items:center;padding:0 16px;background:#E6ECFF;color:#16181D;font-family: Roboto, sans-serif;font-size:14px;font-weight:500;letter-spacing:.12em}"
+    },
+    {
+      "name": "Armed Delete Cell",
+      "kind": "button",
+      "refersTo": "side-cell-armed",
+      "description": "First press arms the delete cell: ink fill and DELETE?; a second press deletes.",
+      "html": "<button class=\"ds-armed\">DELETE?</button>",
+      "css": ".ds-armed{width:72px;height:72px;background:#16181D;color:#fff;border:2px solid #16181D;border-radius:0;font-family: Roboto, sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Construction Sheet",
+    "overview": "The launcher and gallery are drawn on a sheet of construction grid, the same grid PuzzleScript games are built on. An off-white ground carries a faint blue hairline grid at a 24dp pitch. Content is registered to it: every height is a whole number of cells, the side margins centre a whole number of columns, and the grid scrolls with the content. Screen titles are not set in a font. They are built cell by cell from 5x5 letterforms, so the wordmark reads as something made on the grid. The reference is a Crouwel grid specimen. The build turns down the category's usual stack of rounded cards on a dark ground.\n\nThe system is dense, flat and ruled. Games sit in one ruled table: square-cornered boxes with 2dp ink rules, neighbouring rows sharing a rule, no gaps. A single blue does all the signalling: list headings, the primary action, and focus. Focus fills the whole box blue and adds a white cursor cell, so the D-pad position can be read from across the room and never depends on colour alone.\n\n**Scope.** This system covers the app's own chrome: the launcher (`MainActivity`) and the gallery (`BrowseActivity`). The play screen, the pause menu and the companion screen are **not** in this system. They take each running game's own palette and pixel scale (Twinport ADR 0012) through `core/PixelViews.kt`. Do not apply these tokens there.",
+    "keyCharacteristics": [
+      "A visible 24dp hairline grid, with every edge registered to it.",
+      "Cell-built titles (5x5 glyphs at 8dp cells), never a display font.",
+      "One ink, one blue, one pale blue tint, on an off-white ground.",
+      "Square corners and 2dp rules everywhere. No shadows.",
+      "Focus is shown by fill plus a cursor cell, never by colour alone."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Blue is the only chromatic colour. It marks what you can act on now: focus, the primary action, the heading of a list. Do not add a second accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Solid Means Live Rule",
+        "body": "A box goes solid only for state: blue when focused, ink when pressed or armed. Text on a solid box is always white, author line included.",
+        "section": "colors"
+      },
+      {
+        "name": "The Built, Not Typed Rule",
+        "body": "Screen titles are built from CellFont cells on the grid. Never set a screen title in a system or display font.",
+        "section": "typography"
+      },
+      {
+        "name": "The Caps Are Labels Rule",
+        "body": "Tracked caps are for short labels: button words, status words and list headings. Notes and other sentences are sentence case. (The status band currently sets whole messages in caps; that is recorded as drift, not as a rule.)",
+        "section": "typography"
+      },
+      {
+        "name": "The Registration Rule",
+        "body": "Every edge lands on a line of the visible grid. Heights are whole cells, and anything of arbitrary height snaps up to whole cells.",
+        "section": "layout"
+      },
+      {
+        "name": "The Ruled, Not Lifted Rule",
+        "body": "Separate things with rules and grid registration. Never use a shadow, glow or blur.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** derive every height and margin from `cell` (24dp) and `step` (8dp), and snap text blocks up to whole cells.",
+      "**Do** show focus with a solid fill plus a non-colour cue: the cursor cell on buttons and rows, the mark inverted to white on side cells, or the 4dp rule and wash on fields.",
+      "**Do** put a SOURCE cell on every game row and show the author on every row, in white when focused.",
+      "**Do** arm destructive actions with a confirm word (DELETE?) on the first press.",
+      "**Do** keep light system bars in the Sheet colour so the page runs edge to edge.",
+      "**Do** use drawn strokes (2.5dp, square caps) for marks inside cells."
+    ],
+    "donts": [
+      "**Don't** round corners or add shadows, glows or cards on a dark ground.",
+      "**Don't** set screen titles in a font. Build them from CellFont.",
+      "**Don't** introduce a second accent colour. Blue is the only chromatic colour.",
+      "**Don't** let a focus state rely on colour alone.",
+      "**Don't** apply this system to the play screen, pause menu or companion. They follow the game's own palette (ADR 0012).",
+      "**Don't** bundle game art in the chrome. Rows carry text and drawn marks only."
+    ]
+  }
+}

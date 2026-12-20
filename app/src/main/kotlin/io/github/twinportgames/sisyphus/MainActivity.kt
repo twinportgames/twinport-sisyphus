@@ -40,47 +40,68 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        // A game may have been downloaded in the browser meanwhile.
+        // A game may have been downloaded in the browser, or played, meanwhile.
         if (::ui.isInitialized) { val keep = status.text; render(); status.text = keep }
+        refreshLevels()
     }
 
     override fun onDestroy() { progress.close(); super.onDestroy() }
 
-    private fun render() {
-        ui = LauncherUi(this)
-        ui.title("SISYPHUS")
-        ui.note("PUZZLESCRIPT GAMES. NONE ARE INCLUDED: EACH IS DOWNLOADED FROM ITS AUTHOR.")
+    /** Which downloaded games have progress, read from the player's own saved state. */
+    private var started: Set<String> = emptySet()
 
-        val browse = ui.button({ "BROWSE GALLERY" }) { startActivity(Intent(this, BrowseActivity::class.java)) }
-        ui.add(browse, 14)
-        lateinit var input: EditText
-        input = ui.input("GIST ID OR LINK") { download(input.text.toString()) }
-        ui.add(ui.button({ "DOWNLOAD" }) { download(input.text.toString()) })
+    private fun refreshLevels() = progress.dump { json ->
+        val now = try {
+            val o = org.json.JSONObject(json)
+            o.keys().asSequence().filter { it.startsWith(PLAY_URL) && (o.optString(it).toIntOrNull() ?: 0) > 0 }
+                .map { it.removePrefix(PLAY_URL) }.toSet()
+        } catch (e: Exception) { emptySet() }
+        if (now != started) { started = now; val keep = status.text; render(); status.text = keep }
+    }
+
+    private fun render() {
+        val keep = if (::ui.isInitialized) ui.snapshot() else null
+        ui = LauncherUi(this)
+        val gallery = ui.primary({ "GALLERY" }) { startActivity(Intent(this, BrowseActivity::class.java)) }
+        ui.header("SISYPHUS", gallery)
+        ui.note("PuzzleScript games. None are included: each one is downloaded from its author.")
         status = ui.status()
         pendingStatus?.let { status.text = it; pendingStatus = null }
-        ui.add(ui.button({ "EXPORT SAVES" }) { exportSaves() })
-        ui.add(ui.button({ "IMPORT SAVES" }) { pickSaveImport() })
 
-        ui.section("ON THIS DEVICE")
         val downloaded = cache.list()
-        if (downloaded.isEmpty()) ui.note("NOTHING DOWNLOADED YET.")
+        ui.section("On this device")
+        var first: GridButton? = null
+        if (downloaded.isEmpty()) ui.note("Nothing downloaded yet. Pick a game from the shelf below, or open the gallery.")
         for (g in downloaded) {
+            val row = ui.rowButton("dev:${g.id}", g.title, "by ${g.author}", if (g.id in started) "CONTINUE" else "PLAY") { play(g.id) }
+            if (first == null) first = row
             ui.gameRow(
-                ui.rowButton(g.title, "by ${g.author}", "PLAY") { play(g.id) },
-                ui.smallButton("SRC") { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(g.sourceUrl))) },
-                ui.smallButton("DEL") { cache.delete(g.id); render() },
+                row,
+                ui.iconButton("dsrc:${g.id}", GridButton.Glyph.SOURCE, "Open the source of ${g.title}") { openSource(g.sourceUrl) },
+                ui.iconButton("del:${g.id}", GridButton.Glyph.DELETE, "Delete ${g.title}") { cache.delete(g.id); render() }.also { it.confirmWord = "DELETE?" },
             )
         }
 
-        ui.section("SHELF")
+        ui.section("Shelf")
         for (e in Shelf.load(this)) {
             val have = cache.load(e.id) != null
-            ui.gameRow(ui.rowButton(e.title, "by ${e.author}", if (have) "PLAY" else "GET") { if (have) play(e.id) else download(e.id, thenPlay = false) })
+            val row = ui.rowButton("shelf:${e.id}", e.title, "by ${e.author}", if (have) "PLAY" else "GET") { if (have) play(e.id) else download(e.id, thenPlay = false) }
+            if (first == null) first = row
+            ui.gameRow(row, ui.iconButton("ssrc:${e.id}", GridButton.Glyph.SOURCE, "Open the source of ${e.title}") { openSource(e.sourcePage) })
         }
-        ui.note("GAMES BELONG TO THEIR AUTHORS. ATTRIBUTION AND A LINK TO THE SOURCE ARE SHOWN IN EACH GAME.")
-        setContentView(ui.scroll)
-        browse.requestFocus()
+
+        ui.section("Add a game")
+        lateinit var input: EditText
+        input = ui.input("Gist ID or PuzzleScript link") { download(input.text.toString()) }
+        ui.inputRow(input, ui.button({ "DOWNLOAD" }) { download(input.text.toString()) })
+
+        ui.section("Saves")
+        ui.buttonPair(ui.button({ "EXPORT SAVES" }) { exportSaves() }, ui.button({ "IMPORT SAVES" }) { pickSaveImport() })
+        ui.note("Games belong to their authors. Each game shows its author and a link to its source.")
+        ui.show(keep, first ?: gallery)
     }
+
+    private fun openSource(url: String) = try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {}
 
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
@@ -161,5 +182,6 @@ class MainActivity : Activity() {
     companion object {
         private const val REQ_OUT = 11
         private const val REQ_IN = 12
+        private const val PLAY_URL = "https://www.puzzlescript.net/play.html?p="
     }
 }

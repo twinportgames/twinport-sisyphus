@@ -4,11 +4,17 @@ Sisyphus is an Android app for playing [PuzzleScript](https://www.puzzlescript.n
 
 **Sisyphus contains no games.** You download each game from its author's public link. The games belong to their authors.
 
+![The Sisyphus start screen: downloaded games in a ruled table on a blue construction grid, the first row focused](docs/screenshots/launcher.png)
+
 ## Getting games
 
-- **The shelf** lists 25 hand-picked games, with title, author and a link to the author's page. Tap Download next to one, then Play. A downloaded game is stored on your device and plays offline.
-- **Any other game:** paste a gist ID or a link (`puzzlescript.net/play.html?p=...`, `editor.html?hack=...` or a GitHub gist link) into the box at the top and tap Download.
+- **On this device** lists the games you have downloaded, at the top of the start screen. CONTINUE means the game has saved progress. The arrow cell opens the game's source page; the cross cell deletes the game, and asks DELETE? first.
+- **The shelf** lists 25 hand-picked games, with title, author and a link to the author's page. Choose GET to download one, then PLAY. A downloaded game is stored on your device and plays offline.
+- **The gallery** (top right) lists the games of the [PuzzleScript gallery](https://www.puzzlescript.net/Gallery/), with a search by title or author. Pick one to download it from its author and play.
+- **Any other game:** under Add a game, enter a gist ID or a link (`puzzlescript.net/play.html?p=...`, `editor.html?hack=...` or a GitHub gist link) and choose DOWNLOAD.
 - Downloads come from GitHub, which allows a limited number of requests per hour without an account. If you hit the limit, the app says so; try again later.
+
+![The gallery: a search box and the list of gallery games with their authors](docs/screenshots/gallery.png)
 
 ## Controls
 
@@ -33,13 +39,17 @@ Each game has its own notebook of pages, saved automatically. A page can hold a 
 
 ## Saves
 
-Your game progress (kept by the PuzzleScript player), downloaded games and notebooks live in the app's private storage. They are removed if you uninstall the app. Save export and import is not in this release.
+Your game progress (kept by the PuzzleScript player), downloaded games and notebooks live in the app's private storage. They are removed if you uninstall the app, so export them first.
+
+- **EXPORT SAVES** writes one zip file to a place you choose: your progress in every game, the list of downloaded games, and your notebooks.
+- **IMPORT SAVES** reads that zip back, on the same device or a new one. It downloads the listed games again from their authors and restores your progress and notebooks.
 
 ## Credits
 
 - [PuzzleScript](https://github.com/increpare/PuzzleScript) by Stephen Lavelle (increpare) and contributors, MIT licence. Sisyphus runs its standalone player.
 - Every game is the work of its author, shown with attribution and a link to the source. The shelf includes games by Jonah Ostroff, Alan Hazelden, Tyler Glaiel, David Skinner, Joshua Minor, Stephen Lavelle, beekie, galactical, Rosden Shadow, CHz, wryandbeary and Ali Nikkhah. If you are an author and want a game removed from the shelf, open an issue.
 - Third-party code inside the player and its licences: see `NOTICE`.
+- Screenshots show only Sisyphus's own screens; the game titles and authors listed in them are their authors'.
 
 Sisyphus is not affiliated with PuzzleScript or any game author.
 

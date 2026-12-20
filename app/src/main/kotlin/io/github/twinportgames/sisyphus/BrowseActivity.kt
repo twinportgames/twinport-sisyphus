@@ -40,34 +40,43 @@ class BrowseActivity : Activity() {
         if (entries.isEmpty()) refresh()
     }
 
+    /** After MORE, focus goes to the first newly shown game rather than staying on the button. */
+    private var focusNext: String? = null
+
     private fun render() {
+        val keep = focusNext?.let { LauncherUi.Place(it, 0, -1) } ?: if (::ui.isInitialized) ui.snapshot() else null
+        focusNext = null
         ui = LauncherUi(this)
-        ui.title("GALLERY")
-        ui.note("THE PUZZLESCRIPT GALLERY LIST FROM PUZZLESCRIPT.NET. PICK A GAME TO DOWNLOAD IT FROM ITS AUTHOR AND PLAY.")
-        lateinit var search: EditText
-        search = ui.input("SEARCH TITLE OR AUTHOR") { query = search.text.toString(); shown = PAGE; render() }
-        search.setText(query)
         val back = ui.button({ "BACK" }) { finish() }
-        ui.add(ui.button({ "SEARCH" }) { query = search.text.toString(); shown = PAGE; render() })
-        ui.add(ui.button({ "REFRESH LIST" }) { refresh() })
-        ui.add(back)
+        ui.header("GALLERY", back)
+        ui.note("The PuzzleScript gallery list from puzzlescript.net. Pick a game to download it from its author and play.")
+        lateinit var search: EditText
+        search = ui.input("Search title or author") { query = search.text.toString(); shown = PAGE; render() }
+        search.setText(query)
+        ui.inputRow(search, ui.button({ "SEARCH" }) { query = search.text.toString(); shown = PAGE; render() })
         status = ui.status()
         status.text = message ?: when {
             busy -> "WORKING ..."
-            entries.isEmpty() -> "NO LIST YET. TAP REFRESH LIST."
+            entries.isEmpty() -> "NO LIST YET. CHOOSE REFRESH LIST."
             else -> ""
         }
 
         val matches = GalleryParser.filter(entries, query)
-        if (entries.isNotEmpty()) ui.section("${matches.size} GAMES" + if (query.isNotBlank()) " MATCH" else "")
+        ui.section(if (entries.isEmpty()) "Games" else "${matches.size} games" + if (query.isNotBlank()) " match" else "")
+        var first: GridButton? = null
         for (e in matches.take(shown)) {
             val have = cache.load(e.id) != null
-            ui.gameRow(ui.rowButton(e.title, "by ${e.author}", if (have) "PLAY" else "GET") { pick(e, have) })
+            val row = ui.rowButton("g:${e.id}", e.title, "by ${e.author}", if (have) "PLAY" else "GET") { pick(e, have) }
+            if (first == null) first = row
+            ui.gameRow(row, ui.iconButton("gsrc:${e.id}", GridButton.Glyph.SOURCE, "Open the source of ${e.title}") {
+                try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://gist.github.com/${e.id}"))) } catch (_: Exception) {}
+            })
         }
-        if (matches.size > shown) ui.add(ui.button({ "MORE (${matches.size - shown} LEFT)" }) { shown += PAGE; render() }, 12)
-        ui.note("GAMES BELONG TO THEIR AUTHORS AND ARE NEVER BUNDLED WITH THIS APP.")
-        setContentView(ui.scroll)
-        back.requestFocus()
+        if (matches.size > shown) ui.add(ui.button({ "MORE (${matches.size - shown} LEFT)" }) { focusNext = "g:${matches[shown].id}"; shown += PAGE; render() }.also { it.tag = "more" })
+        val refreshButton = ui.button({ "REFRESH LIST" }) { refresh() }
+        ui.add(refreshButton)
+        ui.note("Games belong to their authors and are never bundled with this app.")
+        ui.show(keep, first ?: refreshButton)
     }
 
     private fun refresh() {
