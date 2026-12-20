@@ -147,7 +147,7 @@ A near-monochrome drafting palette: ink on off-white paper, with a single drafti
 
 ### Primary
 - **Drafting Blue** (`blue`): focus fill and focus rule on every control; the outline, label and slash of the primary action (GALLERY); list section headings and their 1dp hairline. On the ground it measures 4.8:1, and white on it 5.2:1.
-  - *Unverified rendering note:* a device capture (docs/screenshots) sampled the focused fill lighter than this token, an even lift of about 12% white on every channel. In the same capture the 1dp section hairline read close to the token, and the Sheet read exactly. The app uses `Theme.DeviceDefault.NoActionBar` with no `defaultFocusHighlightEnabled` override, and `GridButton` has no background drawable, so the platform's default focus highlight drawn over the focused view is a likely cause. Display colour handling is the other candidate. At the rendered value, white 14dp author and status text drops to about 4.2:1. The token stays normative. Do not tune it to match a capture.
+  - *Rendering note (resolved):* an early capture showed the focused fill about 12% lighter than this token. The cause was the platform's default focus highlight drawn over the view. `GridButton` now sets `defaultFocusHighlightEnabled = false`, and a device capture samples the fill at exactly #2F5BFF.
 
 ### Neutral
 - **Sheet** (`ground`): the page, window background, and system bar colour (light status and navigation bars). Also the resting fill of every button.
