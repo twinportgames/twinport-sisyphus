@@ -95,12 +95,18 @@ class PuzzleScriptView(context: Context) : WebView(context) {
     }
 
     companion object {
-        /** Reads only what the game itself shows: reached level number, palette, pixel size. */
-        const val POLL_JS = "(function(){try{if(typeof state==='undefined'||!state||typeof curlevel==='undefined'||!state.levels)return null;" +
+        /**
+         * Reads only what the game itself shows: reached level number, palette, pixel size. Also the page's frame rate,
+         * counted by a requestAnimationFrame loop installed on the first poll (for the optional FPS counter).
+         */
+        const val POLL_JS = "(function(){try{if(!window.__twf){window.__twf={n:0,t:performance.now(),f:0};" +
+            "(function l(){window.__twf.n++;requestAnimationFrame(l);})();}" +
+            "var F=window.__twf,now=performance.now();if(now-F.t>=1000){F.f=Math.round(F.n*1000/(now-F.t));F.n=0;F.t=now;}" +
+            "if(typeof state==='undefined'||!state||typeof curlevel==='undefined'||!state.levels)return null;" +
             "var lv=0;for(var i=0;i<=curlevel&&i<state.levels.length;i++){if(state.levels[i].message===undefined)lv++;}" +
             "var ss=state.sprite_size||5;var cw=(typeof cellwidth==='number'&&cellwidth>0)?cellwidth:ss*4;" +
             "return {inLevel:!textMode&&!titleScreen," +
-            "level:lv,bg:state.bgcolor,fg:state.fgcolor,scale:Math.round(cw/ss)};}catch(e){return null;}})()"
+            "level:lv,bg:state.bgcolor,fg:state.fgcolor,scale:Math.round(cw/ss),fps:F.f};}catch(e){return null;}})()"
     }
 }
 

@@ -2,72 +2,71 @@ package io.github.twinportgames.sisyphus.core
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Typeface
+import android.graphics.Color
 import android.net.Uri
-import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * The generic companion screen: attribution, level number, undo/restart, controls reference, FPS
- * counter and paged notebook, drawn in the running game's own palette and pixel scale (ADR 0012). It shows
- * only what the game itself shows: no level list, names or totals.
+ * The companion screen in Sisyphus's paper style (DESIGN.md): the game's title plate in its own two colours, the source,
+ * the level number, Undo and Restart, the controls, and the paged notebook with an optional FPS cell in its header.
+ * It shows only what the game itself shows: no level list, names or totals (ADR 0012). There is no pause button; the
+ * FPS counter is switched in the launcher's settings.
  */
 class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
     private var host: CompanionHost? = null
     private var notebook: NotebookView? = null
     private var lastState = CompanionState.EMPTY
-    private val restyle = mutableListOf<(PixelStyle) -> Unit>()
-    private var lastStyleKey = ""
+    private var plate: TitlePlate? = null
     private var levelText: TextView? = null
-    private var fpsText: TextView? = null
+    private var header: NotebookHeader? = null
     private var fpsOn = false
-    private var density = 1f
-    private var root: View? = null
     private var overlayRoot: android.view.ViewGroup? = null
     private var touchRow: View? = null
     private var touchVisible = true
 
     override fun createView(context: Context, host: CompanionHost): View {
         this.host = host
-        density = context.resources.displayMetrics.density
+        val density = context.resources.displayMetrics.density
         fpsOn = showFps && Prefs(context).fpsCounter
         val g = host.game
-        val pad = (12 * density).toInt()
+        val cell = Math.round(20 * density)
+        val gap = cell / 2
 
-        fun text(size: Float, bold: Boolean = true, tint: ((PixelStyle) -> Int)? = null) = TextView(context).apply {
-            typeface = Typeface.create(Typeface.MONOSPACE, if (bold) Typeface.BOLD else Typeface.NORMAL)
-            textSize = size
-            paint.isAntiAlias = false
-            restyle += { s -> setTextColor(tint?.invoke(s) ?: s.fg) }
+        fun text(unit: Int, color: Int, track: Int = 0) = TextView(context).apply {
+            PixelFont.style(this, unit, track); setTextColor(color); setLineSpacing(0f, 1.3f)
         }
 
-        val title = text(26f).apply { this.text = g.title.uppercase() }
-        val author = text(16f).apply { this.text = "BY ${g.author}".uppercase() }
-        val credit = text(12f, bold = false).apply {
-            val by = g.owner?.let { "gist by $it  |  " } ?: ""
+        val plateView = TitlePlate(context, g.title, "by ${g.author}").also { plate = it }
+        val credit = text(PixelFont.unit(context, 1.1f), Paper.INK_SOFT).apply {
+            val by = g.owner?.let { "gist by $it\n" } ?: ""
             this.text = "$by${g.sourceUrl.removePrefix("https://")}"
             setOnClickListener { try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(g.sourceUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} }
         }
-        levelText = text(22f)
-        val buttons = mutableListOf<PixelButton>()
-        fun button(label: () -> String, size: Float = 28f, filled: Boolean = true, tap: () -> Unit) =
-            PixelButton(context, label, tap).also { it.filled = filled; it.textSizePx = size * density; buttons += it; restyle += { s -> it.applyStyle(s) } }
+        levelText = text(PixelFont.unit(context, 3.2f), Paper.INK).apply { this.text = " " }
 
-        val undo = button({ "UNDO" }, 34f) { host.perform(GameAction.UNDO) }
-        val restart = button({ "RESTART" }, 34f) { host.perform(GameAction.RESTART) }
-        val controls = text(13f, bold = false).apply {
-            this.text = host.controlsReference.joinToString("\n")
+        val undo = PixelButton(context, { "UNDO" }) { host.perform(GameAction.UNDO) }.also { it.filled = true; it.textSizePx = 34f * density }
+        val restart = PixelButton(context, { "RESTART" }) { host.perform(GameAction.RESTART) }.also { it.textSizePx = 34f * density }
+        val buttons = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(undo, LinearLayout.LayoutParams(0, -1, 1f).apply { rightMargin = gap / 2 })
+            addView(restart, LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = gap / 2 })
         }
-        fpsText = text(14f)
-        val fpsBtn = button({ if (fpsOn) "FPS: ON" else "FPS: OFF" }, 16f, filled = false) {
-            fpsOn = !fpsOn
-            Prefs(context).fpsCounter = fpsOn
-            host.setFpsEnabled(fpsOn)
-            if (!fpsOn) fpsText?.text = ""
+
+        // The controls as a two-column table: the action, then its buttons.
+        val controls = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val cu = PixelFont.unit(context, 1.2f)
+        for (line in host.controlsReference) {
+            val parts = line.trim().split(Regex("\\s{2,}"), limit = 2)
+            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(text(cu, Paper.INK).apply { this.text = parts[0] }, LinearLayout.LayoutParams(0, -2, 0.42f))
+            row.addView(text(cu, Paper.INK_SOFT).apply { this.text = parts.getOrElse(1) { "" } }, LinearLayout.LayoutParams(0, -2, 0.58f))
+            controls.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = cu * 3 })
         }
+
         val hooks = object : NotebookHooks {
             override val dir get() = host.notesDir()
             // ADR 0012: tag a page only with a level the game is showing right now.
@@ -76,45 +75,45 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
             override fun onTextEditing(active: Boolean) = host.setTextEditing(active)
         }
         val book = NotebookView(context, hooks, if (host.wide) null else (330 * density).toInt(), { overlayRoot }).also { notebook = it }
-
-        fun row(vararg v: View) = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            v.forEach { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(pad / 3, pad / 3, pad / 3, pad / 3) }) }
-        }
+        book.applyStyle(PixelStyle.paper(density), NotebookPalette.derive(Paper.WHITE, Paper.INK, listOf(Paper.BLUE)))
+        val bookHeader = NotebookHeader(context).also { header = it; it.fps = if (fpsOn) 0 else null }
 
         val info = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(title); addView(author); addView(credit)
-            addView(levelText, LinearLayout.LayoutParams(-2, -2).apply { topMargin = pad })
-            addView(row(undo, restart).also { touchRow = it; it.visibility = if (touchVisible) View.VISIBLE else View.GONE }, LinearLayout.LayoutParams(-1, (84 * density).toInt()).apply { topMargin = pad })
-            addView(controls, LinearLayout.LayoutParams(-2, -2).apply { topMargin = pad })
-            if (showFps) {
-                addView(row(fpsBtn), LinearLayout.LayoutParams(-1, (52 * density).toInt()))
-                addView(fpsText)
-            }
+            addView(plateView, LinearLayout.LayoutParams(-1, -2))
+            addView(credit, LinearLayout.LayoutParams(-1, -2).apply { topMargin = gap })
+            addView(SectionHeader(context, "LEVEL"), LinearLayout.LayoutParams(-1, -2).apply { topMargin = cell })
+            addView(levelText, LinearLayout.LayoutParams(-2, -2).apply { topMargin = gap / 2 })
+            addView(buttons.also { touchRow = it; it.visibility = if (touchVisible) View.VISIBLE else View.GONE },
+                LinearLayout.LayoutParams(-1, (84 * density).toInt()).apply { topMargin = cell })
+            addView(SectionHeader(context, "CONTROLS"), LinearLayout.LayoutParams(-1, -2).apply { topMargin = cell })
+            addView(controls, LinearLayout.LayoutParams(-1, -2))
         }
-        val notes = book
-        val notesParams = if (host.wide) LinearLayout.LayoutParams(0, -1, 0.72f) else LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad }
+        val notes = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(bookHeader, LinearLayout.LayoutParams(-1, -2))
+            addView(book, if (host.wide) LinearLayout.LayoutParams(-1, 0, 1f) else LinearLayout.LayoutParams(-1, -2))
+        }
 
         val content = LinearLayout(context).apply {
-            setPadding(pad, pad, pad, pad)
+            setPadding(gap * 2, gap * 2, gap * 2, gap * 2)
             if (host.wide) {
                 orientation = LinearLayout.HORIZONTAL
-                addView(info, LinearLayout.LayoutParams(0, -1, 0.28f))
-                addView(notes, notesParams)
+                addView(info, LinearLayout.LayoutParams(0, -1, 0.30f).apply { rightMargin = gap * 2 })
+                addView(notes, LinearLayout.LayoutParams(0, -1, 0.70f))
             } else {
                 orientation = LinearLayout.VERTICAL
                 addView(info, LinearLayout.LayoutParams(-1, -2))
-                addView(notes, notesParams)
+                addView(notes, LinearLayout.LayoutParams(-1, -2).apply { topMargin = cell })
             }
         }
-        restyle += { s -> content.setBackgroundColor(s.bg); book.applyStyle(s) }
-        val v = if (host.wide) content else ScrollView(context).apply { addView(content); restyle += { s -> setBackgroundColor(s.bg) } }
-        val overlay = android.widget.FrameLayout(context).apply { addView(v, android.widget.FrameLayout.LayoutParams(-1, -1)) }
+        val v = if (host.wide) content else ScrollView(context).apply { addView(content) }
+        val overlay = FrameLayout(context).apply {
+            background = PaperGrid(cell * 2, gap * 2, gap * 2, maxOf(1, Math.round(density / 2)))
+            addView(v, FrameLayout.LayoutParams(-1, -1))
+        }
         overlayRoot = overlay
-        restyle += { s -> overlay.setBackgroundColor(s.bg) }
-        root = overlay
-        applyStyle(PixelStyle.from(CompanionState.EMPTY, density))
+        applyGame(CompanionState.EMPTY)
         return overlay
     }
 
@@ -123,14 +122,16 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
         touchRow?.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
-    private fun applyStyle(s: PixelStyle) { restyle.forEach { it(s) } }
+    private fun applyGame(state: CompanionState) {
+        fun parse(s: String, fallback: Int) = try { Color.parseColor(s) } catch (_: Exception) { fallback }
+        plate?.setColors(parse(state.background, Color.BLACK), parse(state.foreground, Color.WHITE))
+    }
 
     override fun onState(state: CompanionState) {
         lastState = state
-        val key = "${state.background}|${state.foreground}|${state.pixelScale}"
-        if (key != lastStyleKey) { lastStyleKey = key; applyStyle(PixelStyle.from(state, density)) }
-        levelText?.text = if (state.inLevel) "LEVEL ${state.levelNumber}" else ""
-        fpsText?.text = if (fpsOn) "${state.fps} FPS" else ""
+        applyGame(state)
+        levelText?.text = if (state.inLevel) "${state.levelNumber}" else " "
+        if (fpsOn) header?.fps = state.fps
     }
 
     override val isTextEditing get() = notebook?.isTextEditing ?: false

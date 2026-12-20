@@ -16,7 +16,7 @@ object EngineState {
                 background = o.optString("bg", "#000000"),
                 foreground = o.optString("fg", "#ffffff"),
                 pixelScale = o.optInt("scale", 4).coerceIn(2, 12),
-                fps = 0,
+                fps = o.optInt("fps"),
             )
         } catch (e: Exception) {
             null

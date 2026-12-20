@@ -15,6 +15,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import io.github.twinportgames.sisyphus.core.PixelFont
 
 /**
  * Builds the launcher screens on the construction grid (see [Grid]). Every edge lands on a line of the visible 24 dp grid:
@@ -49,12 +50,11 @@ class LauncherUi(private val activity: Activity) {
 
     private fun place(v: View, lp: LinearLayout.LayoutParams) { lastRow = null; column.addView(v, lp) }
 
-    private fun label(t: TextView, size: Float, color: Int, caps: Boolean) = t.apply {
-        textSize = size; setTextColor(color)
-        typeface = if (caps) Grid.SANS_MEDIUM else Grid.SANS
-        letterSpacing = if (caps) 0.12f else 0f
-        includeFontPadding = false
-        setLineSpacing(0f, 1.2f)
+    /** Pixel-font text: [unit] screen pixels per font pixel; caps get two font pixels of tracking. */
+    private fun label(t: TextView, unit: Int, color: Int, caps: Boolean) = t.apply {
+        PixelFont.style(this, unit, if (caps) 2 else 0)
+        setTextColor(color)
+        setLineSpacing(0f, 1.25f)
     }
 
     /** Holds a text block and rounds its height up to whole cells, so whatever follows starts on a grid line. */
@@ -85,19 +85,19 @@ class LauncherUi(private val activity: Activity) {
     }
 
     /** A short sentence under the header or at the foot of a list. */
-    fun note(text: String): TextView = label(TextView(activity).apply { this.text = text }, 15f, Grid.INK_SOFT, false).also { snapped(it, 1) }
+    fun note(text: String): TextView = label(TextView(activity).apply { this.text = text }, Grid.bodyUnit(activity), Grid.INK_SOFT, false).also { snapped(it, 1) }
 
     /** A list heading: small tracked caps in blue, with a hairline running to the right edge. */
     fun section(text: String) {
         val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        row.addView(label(TextView(activity).apply { this.text = text.uppercase() }, 14f, Grid.BLUE, true), LinearLayout.LayoutParams(-2, -2))
+        row.addView(label(TextView(activity).apply { this.text = text.uppercase() }, Grid.labelUnit(activity), Grid.BLUE, true), LinearLayout.LayoutParams(-2, -2))
         row.addView(View(activity).apply { setBackgroundColor(Grid.BLUE) }, LinearLayout.LayoutParams(0, dp(1), 1f).apply { leftMargin = dp(Grid.STEP * 2) })
         place(row, LinearLayout.LayoutParams(-1, cell).apply { topMargin = cell })
     }
 
     /** One line for progress and errors, in a pale blue band; hidden while empty. */
     fun status(): TextView {
-        val t = label(TextView(activity), 14f, Grid.INK, true)
+        val t = label(TextView(activity), Grid.bodyUnit(activity), Grid.INK, true)
         t.setPadding(dp(Grid.STEP * 2), 0, dp(Grid.STEP * 2), 0)
         val box = snapped(t, 1)
         box.background = ColorDrawable(Grid.BLUE_TINT)
@@ -145,6 +145,23 @@ class LauncherUi(private val activity: Activity) {
         focusables += main; focusables.addAll(side)
     }
 
+    /**
+     * A setting, three cells tall: the name and a one-line explanation, then one cell per value with the current one
+     * solid. A on the name steps to the next value; A or a tap on a value picks it.
+     */
+    fun settingRow(key: String, title: String, detail: String, values: List<String>, current: () -> Int, onPick: (Int) -> Unit) {
+        lateinit var cells: List<GridButton>
+        fun refresh() = cells.forEachIndexed { i, c -> c.current = i == current() }
+        val main = GridButton(activity, { title }, GridButton.Kind.ROW) { onPick((current() + 1) % values.size); refresh() }
+            .also { it.detail = { detail }; it.tag = key }
+        cells = values.mapIndexed { i, v ->
+            GridButton(activity, { v }, GridButton.Kind.ACTION) { onPick(i); refresh() }
+                .also { it.tag = "$key:$i"; it.labelUnit = Grid.labelUnit(activity); it.slashOnFocus = false }
+        }
+        refresh()
+        gameRow(main, *cells.toTypedArray())
+    }
+
     fun rowButton(key: String, title: String, author: String, status: String, onTap: () -> Unit) =
         GridButton(activity, { title }, GridButton.Kind.ROW, onTap).also { it.detail = { author }; it.status = { status }; it.tag = key }
 
@@ -155,7 +172,7 @@ class LauncherUi(private val activity: Activity) {
         this.hint = hint
         tag = "i:$hint"
         setHintTextColor(Grid.INK_SOFT); setTextColor(Grid.INK)
-        typeface = Grid.SANS; textSize = 17f
+        PixelFont.style(this, Grid.labelUnit(activity))
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
         setSingleLine()

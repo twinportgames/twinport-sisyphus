@@ -9,7 +9,6 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
@@ -29,6 +28,7 @@ import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * The paged notebook, in two modes (ADR 0012 style: the game's palette and pixel look).
@@ -113,8 +113,8 @@ class NotebookView(
         val next = button({ "\u25B6" }, 30f, true) { flip(1) }
         val add = button({ "+" }, 34f, true) { addPageNow() }
         pageLabel = TextView(context).apply {
-            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); textSize = 17f; gravity = Gravity.CENTER
-            paint.isAntiAlias = false
+            PixelFont.style(this, PixelFont.unit(context, 1.6f), 1); gravity = Gravity.CENTER
+            setTextColor(Paper.INK_SOFT)
         }
         browse.addView(row(76, prev, pageLabel, next, add, weights = floatArrayOf(1.1f, 2.2f, 1.1f, 1.1f)))
         addView(browse, LayoutParams(-1, if (canvasHeightPx != null) -2 else -1))
@@ -148,12 +148,25 @@ class NotebookView(
 
     // --- style ---
 
+    /**
+     * Ink colour as drawn on the current sheet. Pages saved before Sisyphus moved to the paper style may hold ink in
+     * the game's old text colour (often white); anything too faint against the sheet is drawn in the sheet's ink.
+     */
+    private fun visible(c: Int): Int {
+        fun lum(x: Int): Double {
+            fun ch(v: Int): Double { val f = v / 255.0; return if (f <= 0.03928) f / 12.92 else Math.pow((f + 0.055) / 1.055, 2.4) }
+            return 0.2126 * ch((x shr 16) and 0xFF) + 0.7152 * ch((x shr 8) and 0xFF) + 0.0722 * ch(x and 0xFF)
+        }
+        val a = lum(c); val b = lum(style.bg)
+        val ratio = (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
+        return if (ratio < 1.6) style.fg else c
+    }
+
     fun applyStyle(s: PixelStyle, colors: List<Int> = NotebookPalette.derive(s.bg, s.fg)) {
         style = s
         palette = colors.ifEmpty { listOf(s.fg) }
         colorIdx = colorIdx.coerceIn(0, palette.size - 1)
         buttons.forEach { it.applyStyle(s) }
-        pageLabel.setTextColor(s.fg)
         pageMenu.setBackgroundColor(s.bg)
         edit?.let { styleEdit(it) }
         editorRoot?.setBackgroundColor(s.bg)
@@ -262,7 +275,7 @@ class NotebookView(
         val canvas = PageCanvas(context, editor = true).also { editorCanvas = it }
         val e = EditText(context).apply {
             visibility = GONE
-            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            typeface = PixelFont.face(context); paint.isAntiAlias = false; includeFontPadding = false
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
             setSingleLine(true)
@@ -337,8 +350,8 @@ class NotebookView(
         editActive = true; hooks.onTextEditing(true); editNote = note; editX = note?.x ?: nx; editY = note?.y ?: ny
         val r = c.pageRect()
         e.setText(note?.text ?: "")
-        e.setTextColor(note?.color ?: palette[colorIdx])
-        e.textSize = c.textSizePx() / d * 0.9f
+        e.setTextColor(visible(note?.color ?: palette[colorIdx]))
+        e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, c.textSizePx())
         val lp = e.layoutParams as FrameLayout.LayoutParams
         lp.gravity = Gravity.TOP or Gravity.START
         lp.leftMargin = (r.left + editX * r.width()).toInt().coerceAtLeast(0)
@@ -401,7 +414,7 @@ class NotebookView(
         private val longPress = Runnable { longPressed = true; showPageMenu() }
         private val fill = Paint(0)
         private val inkPaint = Paint().apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; isAntiAlias = false }
-        private val textPaint = Paint().apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); isAntiAlias = false }
+        private val textPaint = Paint().also { PixelFont.style(it, context, 3) }
         private val bmpPaint = Paint().apply { isFilterBitmap = false }
         private var layer: Bitmap? = null
         private var layerCanvas: Canvas? = null
@@ -421,7 +434,8 @@ class NotebookView(
         }
 
         fun pageWidth() = pageRect().width().toInt()
-        fun textSizePx() = pageRect().height() * 0.07f
+        /** Note text: about 7% of the page height, rounded to whole font pixels so it stays crisp. */
+        fun textSizePx() = PixelFont.size(max(1, (pageRect().height() * 0.07f / 12f).roundToInt()))
 
         override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { rebuild() }
 
@@ -436,7 +450,7 @@ class NotebookView(
         }
 
         private fun configure(s: Stroke, w: Float) {
-            inkPaint.color = s.color
+            inkPaint.color = visible(s.color)
             inkPaint.strokeWidth = max(2f, w * SIZES[s.size.coerceIn(0, SIZES.size - 1)] * (if (s.erase) 3f else 1f))
             inkPaint.xfermode = if (s.erase) PorterDuffXfermode(PorterDuff.Mode.CLEAR) else null
         }
@@ -476,9 +490,10 @@ class NotebookView(
             notebook.current?.texts?.forEach { n ->
                 if (editActive && n === editNote) return@forEach
                 val b = textBounds(n, r)
-                fill.color = if (n.color == style.bg) style.fg else style.bg
+                val col = visible(n.color)
+                fill.color = if (col == style.bg) style.fg else style.bg
                 c.drawRect(b, fill)
-                textPaint.color = n.color
+                textPaint.color = col
                 c.drawText(n.text, b.left + u, b.top + u - textPaint.ascent(), textPaint)
             }
             // page outline last, so the 4:3 box is visible when letterboxed
@@ -487,9 +502,9 @@ class NotebookView(
             c.drawRect(r.left - t, r.top - t, r.right + t, r.top, fill); c.drawRect(r.left - t, r.bottom, r.right + t, r.bottom + t, fill)
             c.drawRect(r.left - t, r.top, r.left, r.bottom, fill); c.drawRect(r.right, r.top, r.right + t, r.bottom, fill)
             if (notebook.current == null) {
-                textPaint.color = style.fg; textPaint.textSize = 18f * d
-                val s = if (editor) "" else "TAP + TO ADD A PAGE"
-                c.drawText(s, r.centerX() - textPaint.measureText(s) / 2, r.centerY(), textPaint)
+                textPaint.color = Paper.INK_SOFT; textPaint.textSize = PixelFont.size(PixelFont.unit(context, 1.8f))
+                val s = if (editor) "" else "Tap + to add a page"
+                PixelFont.draw(c, s, r.centerX() - textPaint.measureText(s) / 2, r.centerY(), textPaint)
             }
         }
 

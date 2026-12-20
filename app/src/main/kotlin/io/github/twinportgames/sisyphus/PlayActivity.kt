@@ -92,7 +92,7 @@ class PlayActivity : Activity() {
         val id = intent.getStringExtra(EXTRA_ID) ?: return finish()
         game = cache.load(id) ?: return finish()
         dm = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-        CompanionRegistry.default = { GenericCompanion(showFps = false) } // no FPS counter in Sisyphus
+        CompanionRegistry.default = { GenericCompanion(showFps = true) } // the counter itself is switched in the launcher settings
 
         web = PuzzleScriptView(this)
         val frame = FrameLayout(this)

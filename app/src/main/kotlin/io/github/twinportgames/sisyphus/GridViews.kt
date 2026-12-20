@@ -6,34 +6,41 @@ import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
-import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import io.github.twinportgames.sisyphus.core.Paper
+import io.github.twinportgames.sisyphus.core.PixelFont
+import io.github.twinportgames.sisyphus.core.pixelLine
 
 /**
- * The launcher's look: an off-white sheet of construction grid (the grid PuzzleScript games are built on), ink boxes,
- * one blue, and titles built cell by cell. The play screen, pause menu and companion keep each game's own palette.
+ * Sisyphus's one look (launcher, gallery, companion, pause menu): an off-white sheet of construction grid (the grid
+ * PuzzleScript games are built on), ink boxes, one blue, titles built cell by cell, and all text in the PuzzleScript
+ * engine's own pixel font ([PixelFont]). PuzzleScript games have no house style of their own, so the companion uses this
+ * look too, with only a title plate in the running game's colours (DESIGN.md, ADR 0012 Sisyphus exception).
  */
 object Grid {
-    const val GROUND = 0xFFF7F7F4.toInt()
-    const val RULE = 0xFFD3DBFB.toInt()
-    const val INK = 0xFF16181D.toInt()
-    const val INK_SOFT = 0xFF4A4E5A.toInt()
-    const val BLUE = 0xFF2F5BFF.toInt()
-    const val BLUE_TINT = 0xFFE6ECFF.toInt()
-    const val WHITE = 0xFFFFFFFF.toInt()
+    const val GROUND = Paper.GROUND
+    const val RULE = Paper.RULE
+    const val INK = Paper.INK
+    const val INK_SOFT = Paper.INK_SOFT
+    const val BLUE = Paper.BLUE
+    const val BLUE_TINT = Paper.BLUE_TINT
+    const val WHITE = Paper.WHITE
 
     /** The visible grid pitch, in dp. Every margin and height is a multiple of [STEP]. */
     const val CELL = 24
     const val STEP = 8
 
-    val SANS: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-    val SANS_BOLD: Typeface = Typeface.create("sans-serif", Typeface.BOLD)
-    val SANS_MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    /** Font units (screen pixels per font pixel) for each text role, from dp so they scale with the screen. */
+    fun titleUnit(c: Context) = PixelFont.unit(c, 2.2f)
+    fun labelUnit(c: Context) = PixelFont.unit(c, 1.75f)
+    fun bodyUnit(c: Context) = PixelFont.unit(c, 1.3f)
+    /** Cell size of the stair-drawn icons. */
+    fun iconBlock(c: Context) = PixelFont.unit(c, 2.4f)
 }
 
 /**
@@ -130,16 +137,28 @@ class GridButton(context: Context, private val label: () -> String, val kind: Ki
     private val d = resources.displayMetrics.density
     private val stroke = Math.round(2 * d).toFloat()
     private val fill = Paint()
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
-    private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.5f * d; strokeCap = Paint.Cap.SQUARE }
+    private val text = Paint().also { PixelFont.style(it, context, Grid.labelUnit(context)) }
+    private val pen = Paint()
+    private val uTitle = Grid.titleUnit(context)
+    private val uLabel = Grid.labelUnit(context)
+    private val uBody = Grid.bodyUnit(context)
+    private val block = Grid.iconBlock(context)
     private var down = false
 
     var detail: (() -> String)? = null
     var status: (() -> String)? = null
     var glyph: Glyph? = null
-    var textSizePx = 18f * d
+    /** Font unit for ACTION and PRIMARY labels. */
+    var labelUnit = Grid.titleUnit(context)
     var ruleBottom = true
     var ruleLeft = true
+
+    /** A setting's current value: drawn as a solid ink cell when not focused. */
+    var current = false
+        set(v) { field = v; invalidate() }
+
+    /** ACTION buttons show the diagonal slash when focused; narrow value cells turn it off. */
+    var slashOnFocus = true
 
     /** When set, the first press arms the button (drawn ink, showing this word) and only a second press acts. */
     var confirmWord: String? = null
@@ -183,8 +202,8 @@ class GridButton(context: Context, private val label: () -> String, val kind: Ki
     override fun onDraw(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
         val focused = isFocused
-        val solid = down || focused || armed
-        fill.color = when { down || armed -> Grid.INK; focused -> Grid.BLUE; else -> Grid.GROUND }
+        val solid = down || focused || armed || current
+        fill.color = when { down || armed -> Grid.INK; focused -> Grid.BLUE; current -> Grid.INK; else -> Grid.GROUND }
         val fg = when { solid -> Grid.WHITE; kind == Kind.PRIMARY -> Grid.BLUE; else -> Grid.INK }
         c.drawRect(0f, 0f, w, h, fill)
 
@@ -196,10 +215,10 @@ class GridButton(context: Context, private val label: () -> String, val kind: Ki
         if (ruleLeft) c.drawRect(0f, 0f, stroke, h, fill)
 
         if (armed) {
-            text.typeface = Grid.SANS_BOLD; text.textSize = 15f * d; text.letterSpacing = 0.08f; text.color = Grid.WHITE
+            text.letterSpacing = PixelFont.tracking(1); text.color = Grid.WHITE
             val word = confirmWord ?: ""
-            fit(word, w - 8 * d)
-            c.drawText(word, (w - text.measureText(word)) / 2, baseline(h / 2), text)
+            val u = PixelFont.fit(text, word, w - 8 * d, uLabel)
+            PixelFont.draw(c, word, (w - text.measureText(word)) / 2, PixelFont.capBaseline(h / 2, u), text)
             return
         }
 
@@ -216,48 +235,43 @@ class GridButton(context: Context, private val label: () -> String, val kind: Ki
         if (kind == Kind.ICON) { drawGlyph(c, w, h, fg); return }
 
         var right = w - pad
-        if (kind == Kind.PRIMARY || (focused && kind == Kind.ACTION)) {
-            // The diagonal slash: the one mark the primary actions carry.
+        if (kind == Kind.PRIMARY || (focused && kind == Kind.ACTION && slashOnFocus)) {
+            // The diagonal slash: the one mark the primary actions carry, drawn as a pixel stair.
             pen.color = fg
             val sz = h * 0.36f
-            c.drawLine(right - sz, (h + sz) / 2, right, (h - sz) / 2, pen)
+            c.pixelLine(right - sz, (h + sz) / 2, right, (h - sz) / 2, block, pen)
             right -= sz + 16 * d
         }
 
         val st = status?.invoke()
         if (st != null) {
-            text.typeface = Grid.SANS_MEDIUM; text.textSize = 14f * d; text.letterSpacing = 0.12f
+            text.textSize = PixelFont.size(uLabel); text.letterSpacing = PixelFont.tracking(2)
             text.color = fg
             val sw = text.measureText(st)
-            c.drawText(st, right - sw, baseline(h / 2), text)
+            PixelFont.draw(c, st, right - sw, PixelFont.capBaseline(h / 2, uLabel), text)
             right -= sw + 20 * d
         }
 
         val main = label()
         val det = detail?.invoke()
-        text.letterSpacing = if (kind == Kind.ROW) 0f else 0.1f
-        text.typeface = if (kind == Kind.ROW) Grid.SANS_BOLD else Grid.SANS_MEDIUM
-        text.textSize = if (kind == Kind.ROW) 20f * d else textSizePx
+        text.letterSpacing = if (kind == Kind.ROW) 0f else PixelFont.tracking(2)
         text.color = fg
         val room = right - left
-        fit(main, room)
         if (kind == Kind.ROW) {
-            val y = if (det != null) h * 0.40f else h / 2
-            c.drawText(main, left, baseline(y), text)
+            val u = PixelFont.fit(text, main, room, uTitle)
+            val y = if (det != null) h * 0.38f else h / 2
+            PixelFont.draw(c, main, left, PixelFont.capBaseline(y, u), text)
             if (det != null) {
-                text.typeface = Grid.SANS; text.textSize = 14f * d; text.letterSpacing = 0f
                 text.color = if (solid) Grid.WHITE else Grid.INK_SOFT
-                fit(det, room)
-                c.drawText(det, left, baseline(h * 0.70f), text)
+                val ud = PixelFont.fit(text, det, room, uBody)
+                PixelFont.draw(c, det, left, PixelFont.capBaseline(h * 0.72f, ud), text)
             }
         } else {
+            val u = PixelFont.fit(text, main, room, labelUnit)
             val x = if (kind == Kind.PRIMARY) left else left + (room - text.measureText(main)) / 2
-            c.drawText(main, x, baseline(h / 2), text)
+            PixelFont.draw(c, main, x, PixelFont.capBaseline(h / 2, u), text)
         }
     }
-
-    private fun fit(s: String, room: Float) { val m = text.measureText(s); if (m > room && m > 0) text.textSize *= room / m }
-    private fun baseline(cy: Float) = cy - (text.ascent() + text.descent()) / 2
 
     private fun drawGlyph(c: Canvas, w: Float, h: Float, color: Int) {
         pen.color = color
@@ -265,13 +279,13 @@ class GridButton(context: Context, private val label: () -> String, val kind: Ki
         val cx = w / 2; val cy = h / 2
         when (glyph) {
             Glyph.SOURCE -> { // an arrow leaving its box: open the author's page
-                c.drawLine(cx - s, cy + s, cx + s, cy - s, pen)
-                c.drawLine(cx + s, cy - s, cx + s * 0.1f, cy - s, pen)
-                c.drawLine(cx + s, cy - s, cx + s, cy - s * 0.1f, pen)
+                c.pixelLine(cx - s, cy + s, cx + s, cy - s, block, pen)
+                c.pixelLine(cx + s, cy - s, cx + s * 0.1f, cy - s, block, pen)
+                c.pixelLine(cx + s, cy - s, cx + s, cy - s * 0.1f, block, pen)
             }
             Glyph.DELETE -> {
-                c.drawLine(cx - s, cy - s, cx + s, cy + s, pen)
-                c.drawLine(cx - s, cy + s, cx + s, cy - s, pen)
+                c.pixelLine(cx - s, cy - s, cx + s, cy + s, block, pen)
+                c.pixelLine(cx - s, cy + s, cx + s, cy - s, block, pen)
             }
             null -> {}
         }
