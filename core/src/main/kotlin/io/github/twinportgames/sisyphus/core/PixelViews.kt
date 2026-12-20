@@ -68,7 +68,9 @@ class PixelButton(context: Context, private val label: () -> String, private val
     var tag: (() -> String)? = null
     var leftAligned = false
 
-    init { isClickable = true; minimumHeight = (56 * d).toInt() }
+    // Companion and pause-menu buttons are touch-only (ADR 0015): a clickable view is focusable by default on
+    // Android 8+, and a focused button draws solid blue, so focus stays off unless enableKeyFocus() asks for it.
+    init { isClickable = true; isFocusable = false; isFocusableInTouchMode = false; minimumHeight = (56 * d).toInt() }
 
     /** Only the frame weight follows the style; colours are always paper. */
     fun applyStyle(s: PixelStyle) { frame = max(2, (s.unit / 2f).roundToInt().coerceAtMost((3 * d).roundToInt())); invalidate() }
