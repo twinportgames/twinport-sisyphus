@@ -230,7 +230,7 @@ Grid paper at a 40px pitch. Left column, 30%: the **title plate** (title and "by
 White sheet, ink frame, paper-style buttons. Pen colours are ink, pencil and blue. Pages saved in older versions may hold ink in a game's light text colour; any ink too faint against the sheet (contrast under 1.6:1) is drawn in ink.
 
 ### Pause menu
-Translucent Sheet (93%) over the game, PAUSED in tracked ink capitals, and full-width square buttons; the selected entry is solid blue with white text, like a focused launcher button.
+Opaque Sheet over the game, PAUSED in tracked ink capitals, and full-width square buttons; the selected entry is solid blue with white text, like a focused launcher button.
 
 ### The boulder (launcher second screen, ADR 0017)
 While the launcher or gallery is open, the second display shows grid paper, a stepped hill rising to a blue flag on the right, and a boulder (our own pixel art: white, ink edge and crack, pencil shading) at the foot on the left. "SUMMITS" in Pencil and the count in large ink sit top left; the count is kept in app data.

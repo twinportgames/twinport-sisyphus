@@ -1,7 +1,6 @@
 package io.github.twinportgames.sisyphus.core
 
 import android.content.Context
-import android.graphics.Color
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -29,7 +28,7 @@ class PauseMenuView(
 
     init {
         isClickable = true // swallow touches meant for the game underneath
-        setBackgroundColor(Color.argb(0xEE, Color.red(Paper.GROUND), Color.green(Paper.GROUND), Color.blue(Paper.GROUND)))
+        setBackgroundColor(Paper.GROUND) // opaque: the game's own title showed through behind PAUSED
         val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         col.addView(title, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (16 * density).toInt() })
         buttons.forEach { col.addView(it, LinearLayout.LayoutParams(-1, (64 * density).toInt()).apply { topMargin = (8 * density).toInt() }) }
