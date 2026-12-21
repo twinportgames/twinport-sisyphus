@@ -18,10 +18,14 @@ Sisyphus is a dedicated Android app for PuzzleScript games (Sokoban-style block-
 
 ## Features
 
-- Second screen in the running game's own palette and pixel scale: title, author and source, level number, big Undo and Restart buttons, a controls reference, and a paged notebook (top-screen snapshots, freehand ink, typed notes), one per game.
+- One clean construction-grid look for every screen, set in PuzzleScript's own pixel font.
+- Second screen during play: the game's title on a plate in its own colours, author and source, level number, big Undo and Restart buttons, a controls reference, and a paged notebook (top-screen snapshots, freehand ink, typed notes), one per game.
+- On the start screen, the second screen holds a boulder: push it up the hill, count your summits, and watch it roll back down. One must imagine Sisyphus happy.
+- Optional FPS counter (launcher Settings), shown in the notebook's header.
 - The companion is touch-only; the controller always drives the game.
 - Single-screen mode: the same panels sit in a slide-out drawer.
 - Touch controls setting (Auto / On / Off): Auto hides the touch Undo and Restart buttons after gamepad input.
+- No on-screen pause button: Start, Select or Back opens the menu.
 
 ## Setup guide
 
