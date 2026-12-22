@@ -40,6 +40,8 @@ class CompanionHost(
      * when the system locks the controller to its screen, and the host shows a hint instead (see [onFocusLock]).
      */
     private val forwardWhenLockedBelow: Boolean = true,
+    /** Sees every touch event on the companion window (all actions), before its views do, whatever order [content] runs in. */
+    var onCompanionTouch: ((MotionEvent) -> Unit)? = null,
 ) {
     /** The system focus lock, read at start and whenever the setting changes. */
     var focusLock = FocusLock.AUTO
@@ -73,6 +75,7 @@ class CompanionHost(
             val p = CompanionPresentation(activity, display)
             return try {
                 p.onTouch = { kickGuard("companion touch") }
+                p.onTouchEvent = { e -> onCompanionTouch?.invoke(e) } // read at call time: set, replaced or cleared after show() still works
                 p.onForwarded = { kickGuard("key on companion") }
                 p.onTextEntryChanged = { on -> if (on) handler.removeCallbacks(guard) else kickGuard("text entry off", force = true) }
                 p.setFocusLock(effectiveLock())

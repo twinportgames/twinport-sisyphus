@@ -119,11 +119,9 @@ class PlayActivity : Activity() {
         io.github.twinportgames.sisyphus.core.Immersive.apply(window)
 
         web.loadGame(game)
-        cover = CoverHost(this, content = { p ->
-            val touch = p.onTouch
-            p.onTouch = { touch?.invoke(); onTouched() }
-            companionView(p.context, wide = true)
-        }, onChanged = { dual -> useDrawer(!dual) }, log = ::logInput)
+        cover = CoverHost(this, content = { p -> companionView(p.context, wide = true) },
+            onChanged = { dual -> useDrawer(!dual) }, log = ::logInput,
+            onCompanionTouch = { e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) onTouched() })
         if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback)
     }
 
