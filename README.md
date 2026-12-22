@@ -78,7 +78,7 @@ Your game progress (kept by the PuzzleScript player), downloaded games and noteb
 - "One must imagine Sisyphus happy" is from Albert Camus, *The Myth of Sisyphus* (1942).
 - Every game is the work of its author, shown with attribution and a link to the source. The shelf includes games by Jonah Ostroff, Alan Hazelden, Tyler Glaiel, David Skinner, Joshua Minor, Stephen Lavelle, beekie, galactical, Rosden Shadow, CHz, wryandbeary and Ali Nikkhah. If you are an author and want a game removed from the shelf, open an issue.
 - Third-party code inside the player and its licences: see `NOTICE`.
-- The "Get it on Obtainium" badge (`docs/badge_obtainium.png`) is from [Obtainium](https://github.com/ImranR98/Obtainium) by Imran Remtulla, GPL-3.0, unmodified. Sisyphus is not affiliated with Obtainium.
+- The "Get it on Obtainium" badge (`docs/badge_obtainium.png`) is from [Obtainium](https://github.com/ImranR98/Obtainium) by ImranR98 and contributors, GPL-3.0, unmodified. Sisyphus is not affiliated with Obtainium.
 - The launcher and gallery screenshots show Sisyphus's own screens; the game titles and authors listed in them are their authors'. The play screenshot shows the first level of [Kettle](https://github.com/increpare/PuzzleScript/blob/master/src/demo/kettle.txt) by Stephen Lavelle (increpare), which ships in the MIT-licensed PuzzleScript repository.
 
 Sisyphus is not affiliated with PuzzleScript or any game author.
