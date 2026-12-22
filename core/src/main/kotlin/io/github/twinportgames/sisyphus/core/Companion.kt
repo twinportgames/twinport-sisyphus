@@ -60,6 +60,11 @@ interface GameCompanion {
     fun onPause() {}
     /** Shows or hides the touch Undo and Restart buttons (the touch-controls setting). The notebook stays. */
     fun setTouchButtonsVisible(visible: Boolean) {}
+    /**
+     * The game is paused (the pause menu is open). The companion dims its game panel and shows PAUSED, values still readable,
+     * and ignores touch there; its own tools (the notebook) keep working (user, 22 Dec: "pause rule is for everything").
+     */
+    fun setPaused(paused: Boolean) {}
     /** True while a text note is being typed, so keyboard keys must not reach the game. */
     val isTextEditing: Boolean get() = false
 }

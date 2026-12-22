@@ -27,6 +27,8 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
     private var overlayRoot: android.view.ViewGroup? = null
     private var touchRow: View? = null
     private var touchVisible = true
+    private var pauseShade: PauseShade? = null
+    private var paused = false
 
     override fun createView(context: Context, host: CompanionHost): View {
         this.host = host
@@ -95,15 +97,21 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
             addView(book, if (host.wide) LinearLayout.LayoutParams(-1, 0, 1f) else LinearLayout.LayoutParams(-1, -2))
         }
 
+        // The pause shade covers only the game panel: the notebook is the companion's own tool and stays usable.
+        val shade = PauseShade(context).also { pauseShade = it; it.visibility = if (paused) View.VISIBLE else View.GONE }
+        val infoFrame = FrameLayout(context).apply {
+            addView(info, FrameLayout.LayoutParams(-1, -1))
+            addView(shade, FrameLayout.LayoutParams(-1, -1))
+        }
         val content = LinearLayout(context).apply {
             setPadding(gap * 2, gap * 2, gap * 2, gap * 2)
             if (host.wide) {
                 orientation = LinearLayout.HORIZONTAL
-                addView(info, LinearLayout.LayoutParams(0, -1, 0.30f).apply { rightMargin = gap * 2 })
+                addView(infoFrame, LinearLayout.LayoutParams(0, -1, 0.30f).apply { rightMargin = gap * 2 })
                 addView(notes, LinearLayout.LayoutParams(0, -1, 0.70f))
             } else {
                 orientation = LinearLayout.VERTICAL
-                addView(info, LinearLayout.LayoutParams(-1, -2))
+                addView(infoFrame, LinearLayout.LayoutParams(-1, -2))
                 addView(notes, LinearLayout.LayoutParams(-1, -2).apply { topMargin = cell })
             }
         }
@@ -115,6 +123,11 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
         overlayRoot = overlay
         applyGame(CompanionState.EMPTY)
         return overlay
+    }
+
+    override fun setPaused(paused: Boolean) {
+        this.paused = paused
+        pauseShade?.visibility = if (paused) View.VISIBLE else View.GONE
     }
 
     override fun setTouchButtonsVisible(visible: Boolean) {

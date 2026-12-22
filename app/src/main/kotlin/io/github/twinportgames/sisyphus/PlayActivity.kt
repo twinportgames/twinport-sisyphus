@@ -133,6 +133,7 @@ class PlayActivity : Activity() {
         val v = c.createView(context, host(wide))
         c.onState(lastState)
         c.setTouchButtonsVisible(policy.buttonsVisible)
+        c.setPaused(menuOpen)
         return v
     }
 
@@ -247,11 +248,13 @@ class PlayActivity : Activity() {
         menu.refresh()
         menu.visibility = View.VISIBLE
         menuOpen = true
+        companion?.setPaused(true)
     }
 
     private fun closeMenu() {
         menu.visibility = View.GONE
         menuOpen = false
+        companion?.setPaused(false)
     }
 
     private fun moveMenu(delta: Int) { menuModel.move(delta); menu.refresh() }
