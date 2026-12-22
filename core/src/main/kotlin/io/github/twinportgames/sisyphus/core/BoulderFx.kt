@@ -4,7 +4,9 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.Build
 import android.os.VibrationEffect
+import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.InputDevice
 import kotlin.math.PI
@@ -40,11 +42,19 @@ class BoulderFx(private val context: Context) {
 
     private fun rumble(ms: Long, amplitude: Int) {
         val effect = VibrationEffect.createOneShot(ms, amplitude)
+        if (Build.VERSION.SDK_INT < 31) {
+            @Suppress("DEPRECATION")
+            runCatching { (context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).vibrate(effect) }
+            return
+        }
         runCatching { (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator.vibrate(effect) }
-        runCatching {
-            InputDevice.getDeviceIds().mapNotNull { InputDevice.getDevice(it) }
-                .filter { !it.isVirtual && it.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD }
-                .forEach { d -> d.vibratorManager.defaultVibrator.takeIf { it.hasVibrator() }?.vibrate(effect) }
+        for (id in InputDevice.getDeviceIds()) {
+            val d: InputDevice = InputDevice.getDevice(id) ?: continue
+            if (d.isVirtual || d.sources and InputDevice.SOURCE_GAMEPAD != InputDevice.SOURCE_GAMEPAD) continue
+            runCatching {
+                val v: Vibrator = d.vibratorManager.defaultVibrator
+                if (v.hasVibrator()) v.vibrate(effect)
+            }
         }
     }
 
