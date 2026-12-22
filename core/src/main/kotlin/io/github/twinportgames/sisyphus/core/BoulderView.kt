@@ -9,7 +9,6 @@ import android.graphics.Paint
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
-import kotlin.math.atan
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -32,10 +31,13 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
     private var last = 0L
 
     // Geometry, set in onSizeChanged. b is the art pixel.
-    private var b = 8
-    private var groundY = 0f; private var topY = 0f
-    private var restX = 0f; private var slopeX = 0f; private var topX = 0f
-    private var radius = 0f
+    private var g = BoulderGeometry.of(1280, 960)
+    private val b get() = g.b
+    private val groundY get() = g.groundY
+    private val topY get() = g.topY
+    private val restX get() = g.restX
+    private val topX get() = g.topX
+    private val radius get() = g.radius
     private var lines: List<Pair<Bitmap, Int>> = emptyList()
     private var lineUnit = 1
     private var pushing = false
@@ -66,10 +68,7 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
     override fun onDetachedFromWindow() { fx.release(); super.onDetachedFromWindow() }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
-        b = max(3, h / 120)
-        groundY = snap(h * 0.86f); topY = snap(h * 0.28f)
-        restX = w * 0.11f; slopeX = snap(w * 0.22f); topX = snap(w * 0.90f)
-        radius = 11f * b
+        g = BoulderGeometry.of(w, h)
         // The Camus line: each glyph pixel becomes a block, sized so the widest word fills about 92% of the width.
         val words = listOf("ONE MUST", "IMAGINE", "SISYPHUS", "HAPPY")
         val cols = words.maxOf { it.length } * 6 - 1
@@ -77,7 +76,7 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
         lines = words.map { glyphMask(it) to it.length * 6 - 1 }
     }
 
-    private fun snap(v: Float) = ((v / b).roundToInt() * b).toFloat()
+    private fun snap(v: Float) = g.snap(v)
 
     /** The text drawn once at one screen pixel per font pixel, to read back as a mask. */
     private fun glyphMask(s: String): Bitmap {
@@ -87,26 +86,11 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
         return bmp
     }
 
-    // --- path ---
+    // --- path (BoulderGeometry) ---
 
-    private fun groundAt(x: Float): Float = when {
-        x <= slopeX -> groundY
-        x >= topX -> topY
-        else -> groundY - (x - slopeX) / (topX - slopeX) * (groundY - topY)
-    }
-
-    private fun xAt(s: Float): Float = if (s <= BoulderPhysics.SLOPE_START) restX + (slopeX - restX) * s / BoulderPhysics.SLOPE_START
-        else slopeX + (topX - slopeX) * (s - BoulderPhysics.SLOPE_START) / (1f - BoulderPhysics.SLOPE_START)
-
-    private fun sAt(x: Float): Float = if (x <= slopeX) ((x - restX) / (slopeX - restX) * BoulderPhysics.SLOPE_START).coerceAtLeast(0f)
-        else (BoulderPhysics.SLOPE_START + (x - slopeX) / (topX - slopeX) * (1f - BoulderPhysics.SLOPE_START)).coerceAtMost(1f)
-
-    /** Boulder centre for path position [s]: resting on the ground, pushed out along the slope's normal. */
-    private fun centre(s: Float): Pair<Float, Float> {
-        val x = xAt(s)
-        val ang = if (x > slopeX && x < topX) atan((groundY - topY) / (topX - slopeX)) else 0f
-        return (x + sin(ang) * radius) to (groundAt(x) - cos(ang) * radius)
-    }
+    private fun groundAt(x: Float) = g.groundAt(x)
+    private fun sAt(x: Float) = g.sAt(x)
+    private fun centre(s: Float) = g.centre(s)
 
     // --- input ---
 
@@ -190,7 +174,7 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
     }
 
     private fun drawFlag(c: Canvas) {
-        val fx = topX + 4 * b
+        val fx = g.flagX
         val lift = if (physics.flagUp) 6 * b else 0
         fill.color = Paper.INK
         c.drawRect(fx, topY - (15 * b + lift), fx + b, topY, fill)
@@ -201,8 +185,8 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
     }
 
     private fun drawCounter(c: Canvas, alpha: Float) {
-        val lu = max(2, b / 2); val nu = max(3, b)
-        val x = 5f * b; val y0 = 5f * b
+        val lu = g.labelUnit; val nu = g.numberUnit
+        val x = BoulderGeometry.COUNTER_TOP * b.toFloat(); val y0 = x
         text.textSize = PixelFont.size(lu); text.letterSpacing = PixelFont.tracking(2); text.color = Paper.INK_SOFT
         text.alpha = (255 * alpha).toInt()
         PixelFont.draw(c, "SUMMITS", x, y0 + 7 * lu, text)
