@@ -31,7 +31,7 @@ class BrowseActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private val boulder = LauncherCompanion(this)
 
-    override fun onResume() { super.onResume(); boulder.onResume() }
+    override fun onResume() { super.onResume(); io.github.twinportgames.sisyphus.core.Prefs(this).buttonLayout; boulder.onResume() }
 
     override fun onPause() { boulder.onPause(); super.onPause() }
 
@@ -113,6 +113,13 @@ class BrowseActivity : Activity() {
     }
 
     private fun play(id: String) = startActivity(Intent(this, PlayActivity::class.java).putExtra(PlayActivity.EXTRA_ID, id))
+
+    // Swallow the back button's key-down too, so Android does not turn it into a fallback key (BACK, or DPAD_CENTER
+    // when the Nintendo layout makes the south button back).
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (LauncherUi.isBack(keyCode)) return true
+        return super.onKeyDown(keyCode, event)
+    }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         if (LauncherUi.isBack(keyCode)) { finish(); return true }

@@ -33,13 +33,13 @@ The in-app check sends one anonymous request to GitHub, with no identifiers or a
 | Input | Action |
 |---|---|
 | D-pad, left stick | Move |
-| A | Action (the game's "X") |
-| B | Undo |
-| Y | Restart level |
+| South button (A on an Xbox-style pad) | Action (the game's "X") |
+| East button (B) | Undo |
+| North button (Y) | Restart level |
 | Start, Select, Back | Open or close the pause menu (Resume, Restart level, Touch controls, Back to shelf) |
 | Keyboard | Arrow keys, X, Z (undo), R (restart) |
 
-The app uses the button codes your device reports, so which physical button is A or B follows your handheld's own setting. Touch controls (launcher Settings or the pause menu) can be Auto, On or Off. Auto hides the on-screen Undo and Restart buttons while you use a gamepad and shows them again when you touch the screen.
+Game controls stay on the same physical buttons whatever the labels say. **Button layout** (launcher Settings: Auto, Xbox, Nintendo) sets which button accepts in menus, the one printed A: south on an Xbox-style pad, east on a Nintendo-style pad. It also sets the labels shown in the controls list on the companion screen. Auto reads the pad as Xbox-style. If your handheld has its own A/B swap setting, change one or the other, not both. Touch controls (launcher Settings or the pause menu) can be Auto, On or Off. Auto hides the on-screen Undo and Restart buttons while you use a gamepad and shows them again when you touch the screen.
 
 ## Companion screen
 
@@ -53,6 +53,7 @@ At the bottom of the start screen:
 
 - **FPS counter** (Off, On): shows the frame rate the player is drawn at, in the notebook's header on the companion screen.
 - **Touch controls** (Auto, On, Off): see Controls.
+- **Button layout** (Auto, Xbox, Nintendo): see Controls.
 - **Automatic update check** (Off, On): looks for a new release once a day. Shows "Updates managed by ..." when Obtainium or Recompa installed the app.
 - **Include test builds** (Off, On): also offers pre-releases.
 - **Check for updates now:** checks right away, even with the automatic check off.

@@ -1,6 +1,7 @@
 package io.github.twinportgames.sisyphus
 
 import android.app.Activity
+import io.github.twinportgames.sisyphus.core.ButtonLayout
 import android.app.Presentation
 import android.content.Context
 import android.hardware.display.DisplayManager
@@ -74,7 +75,7 @@ class PlayActivity : Activity() {
     private fun host(wide: Boolean) = object : CompanionHost {
         override val game get() = this@PlayActivity.game.let { GameInfo(it.id, it.title, it.author, it.owner, it.sourceUrl) }
         override val wide = wide
-        override val controlsReference get() = InputMapper.controlsReference
+        override val controlsReference get() = InputMapper.controlsReference(ButtonLayout.current)
         override fun perform(action: GameAction) = web.tapKey(if (action == GameAction.UNDO) PsKey.UNDO else PsKey.RESTART)
         override fun notesDir(): File = cache.notesDir(this@PlayActivity.game.id)
         override fun captureTopScreen(onResult: (android.graphics.Bitmap?) -> Unit) = web.captureCanvas(onResult)
@@ -87,6 +88,7 @@ class PlayActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        prefs.buttonLayout // sets ButtonLayout.current
         policy = TouchControlsPolicy(prefs.touchControls)
         cache = GameCache(File(filesDir, "puzzlescript"))
         val id = intent.getStringExtra(EXTRA_ID) ?: return finish()
@@ -271,16 +273,20 @@ class PlayActivity : Activity() {
         }
     }
 
-    /** Menu navigation: D-pad up and down, A (or X, Enter) chooses, B (or Z), Start and Select close. */
+    /** Menu navigation: D-pad up and down, the button printed A (or X, Enter) chooses, B (or Z), Start and Select close. */
     private fun menuKey(e: KeyEvent): Boolean {
         if (e.action != KeyEvent.ACTION_DOWN) return true
         when (e.keyCode) {
             KeyEvent.KEYCODE_DPAD_UP -> moveMenu(-1)
             KeyEvent.KEYCODE_DPAD_DOWN -> moveMenu(1)
-            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_X, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER ->
+            KeyEvent.KEYCODE_X, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER ->
                 if (e.repeatCount == 0) chooseMenuItem(menuModel.current)
-            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT ->
+            KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT ->
                 if (e.repeatCount == 0) closeMenu()
+            else -> when { // the buttons printed A and B (ADR 0022)
+                ButtonLayout.current.isAccept(e.keyCode) -> if (e.repeatCount == 0) chooseMenuItem(menuModel.current)
+                ButtonLayout.current.isBack(e.keyCode) -> if (e.repeatCount == 0) closeMenu()
+            }
         }
         return true
     }
@@ -318,6 +324,7 @@ class PlayActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        prefs.buttonLayout // sets ButtonLayout.current
         handler.removeCallbacks(poller)
         handler.post(poller)
     }

@@ -188,7 +188,7 @@ class GridButton(context: Context, private val label: () -> String, val kind: Ki
         return super.onKeyUp(keyCode, event)
     }
 
-    private fun isConfirm(k: Int) = k == KeyEvent.KEYCODE_BUTTON_A || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_CENTER
+    private fun isConfirm(k: Int) = io.github.twinportgames.sisyphus.core.ButtonLayout.current.isAccept(k) || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_CENTER
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {

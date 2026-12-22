@@ -2,6 +2,7 @@ package io.github.twinportgames.sisyphus.puzzlescript
 
 import android.view.InputDevice
 import android.view.KeyEvent
+import io.github.twinportgames.sisyphus.core.ButtonLayout
 
 /** JavaScript key codes PuzzleScript listens for. */
 object PsKey {
@@ -19,8 +20,8 @@ object PsKey {
 
 /**
  * Maps the keycodes a controller reports to PuzzleScript keys, directly and without any face-button
- * remap: the device's own Xbox/Nintendo system setting decides which physical button sends which
- * code (ADR 0011 amendment). A is action, B is undo, Y is restart, Start and Select open the menu.
+ * remap: gameplay binds by position and never changes with the layout setting (ADR 0022). BUTTON_A
+ * (south) is action, BUTTON_B (east) is undo, BUTTON_Y (north) is restart, Start and Select open the menu.
  */
 object InputMapper {
     fun map(keyCode: Int): Int? = when (keyCode) {
@@ -36,12 +37,15 @@ object InputMapper {
 
     fun isMenuKey(keyCode: Int) = keyCode == KeyEvent.KEYCODE_BUTTON_START || keyCode == KeyEvent.KEYCODE_BUTTON_SELECT
 
-    /** Controls reference lines, kept next to the mapping above so they cannot drift apart. */
-    val controlsReference = listOf(
+    /**
+     * Controls reference lines, kept next to the mapping above so they cannot drift apart. The buttons never move
+     * (ADR 0022); only the printed label shown for each one follows [layout].
+     */
+    fun controlsReference(layout: ButtonLayout) = listOf(
         "MOVE      D-PAD / STICK / ARROWS",
-        "ACTION    A  /  X",
-        "UNDO      B  /  Z",
-        "RESTART   Y  /  R",
+        "ACTION    ${layout.labelFor(KeyEvent.KEYCODE_BUTTON_A)}  /  X",
+        "UNDO      ${layout.labelFor(KeyEvent.KEYCODE_BUTTON_B)}  /  Z",
+        "RESTART   ${layout.labelFor(KeyEvent.KEYCODE_BUTTON_Y)}  /  R",
         "MENU      START / SELECT / BACK",
     )
 

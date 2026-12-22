@@ -236,7 +236,7 @@ class LauncherUi(private val activity: Activity) {
     }
 
     companion object {
-        /** B leaves a sub-screen. Returns true when the key was used. */
-        fun isBack(code: Int) = code == KeyEvent.KEYCODE_BUTTON_B
+        /** The button printed B leaves a sub-screen (ADR 0022). Returns true when the key was used. */
+        fun isBack(code: Int) = io.github.twinportgames.sisyphus.core.ButtonLayout.current.isBack(code)
     }
 }

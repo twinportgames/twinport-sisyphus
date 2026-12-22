@@ -9,6 +9,7 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.widget.EditText
 import android.widget.TextView
+import io.github.twinportgames.sisyphus.core.ButtonLayout
 import io.github.twinportgames.sisyphus.core.Prefs
 import io.github.twinportgames.sisyphus.core.TouchControlsMode
 import io.github.twinportgames.sisyphus.puzzlescript.*
@@ -53,6 +54,7 @@ class MainActivity : Activity() {
         super.onResume()
         // A game may have been downloaded in the browser, or played, meanwhile.
         if (::ui.isInitialized) { val keep = status.text; render(); status.text = keep }
+        Prefs(this).buttonLayout // sets ButtonLayout.current (ADR 0022)
         refreshLevels()
         boulder.onResume()
         updates.checkIfDue() // start screen only, at most once a day (ADR 0021)
@@ -121,6 +123,9 @@ class MainActivity : Activity() {
         val modes = TouchControlsMode.entries
         ui.settingRow("set:touch", "Touch controls", "Undo and Restart buttons. Auto hides them after gamepad use.",
             modes.map { it.label.uppercase() }, { prefs.touchControls.ordinal }) { prefs.touchControls = modes[it] }
+        val layouts = ButtonLayout.entries
+        ui.settingRow("set:layout", "Button layout", "Nintendo: the button printed A (right) accepts in menus. Game controls stay put.",
+            layouts.map { it.label.uppercase() }, { prefs.buttonLayout.ordinal }) { prefs.buttonLayout = layouts[it] }
         ui.settingRow("set:upd", getString(UR.string.twinport_updater_auto_check), updates.autoCheckDetail, listOf("OFF", "ON"),
             { if (updates.autoCheck) 1 else 0 }) { updates.autoCheck = it == 1 }
         ui.settingRow("set:updtest", getString(UR.string.twinport_updater_include_test_builds), "Also offers pre-releases. Off is safest.",
@@ -151,8 +156,15 @@ class MainActivity : Activity() {
     private fun openSource(url: String) = try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {}
 
 
+    // Swallow the back button's key-down too, so Android does not turn it into a fallback key (BACK, or DPAD_CENTER
+    // when the Nintendo layout makes the south button back).
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (LauncherUi.isBack(keyCode)) return true
+        return super.onKeyDown(keyCode, event)
+    }
+
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BUTTON_B) return true // nothing above the start screen
+        if (LauncherUi.isBack(keyCode)) return true // nothing above the start screen
         return super.onKeyUp(keyCode, event)
     }
 

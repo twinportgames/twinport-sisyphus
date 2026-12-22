@@ -6,7 +6,13 @@ import android.content.Context
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("sisyphus", Context.MODE_PRIVATE)
 
-    init { sp.edit().remove("layout").apply() } // the Xbox/Nintendo setting is gone (ADR 0011 amendment)
+    // The old 18 Dec "layout" key is dropped (ADR 0011 amendment); the ADR 0022 setting uses its own key.
+    init { sp.edit().remove("layout").apply() }
+
+    /** Face-button layout (ADR 0022). Also mirrored into [ButtonLayout.current]. */
+    var buttonLayout: ButtonLayout
+        get() = ButtonLayout.parse(sp.getString("button_layout", null)).also { ButtonLayout.current = it }
+        set(v) { sp.edit().putString("button_layout", v.name).apply(); ButtonLayout.current = v }
 
     var fpsCounter: Boolean
         get() = sp.getBoolean("fps", false)

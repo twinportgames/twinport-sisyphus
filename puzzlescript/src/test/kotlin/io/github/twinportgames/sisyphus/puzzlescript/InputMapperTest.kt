@@ -2,6 +2,7 @@ package io.github.twinportgames.sisyphus.puzzlescript
 
 import android.view.InputDevice
 import android.view.KeyEvent
+import io.github.twinportgames.sisyphus.core.ButtonLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -48,8 +49,25 @@ class InputMapperTest {
                 "RESTART   Y  /  R",
                 "MENU      START / SELECT / BACK",
             ),
-            InputMapper.controlsReference,
+            InputMapper.controlsReference(ButtonLayout.XBOX),
         )
+        assertEquals(InputMapper.controlsReference(ButtonLayout.XBOX), InputMapper.controlsReference(ButtonLayout.AUTO))
+    }
+
+    @Test fun nintendoLayoutRelabelsButtonsThatStayPut() {
+        assertEquals(
+            listOf(
+                "MOVE      D-PAD / STICK / ARROWS",
+                "ACTION    B  /  X",
+                "UNDO      A  /  Z",
+                "RESTART   X  /  R",
+                "MENU      START / SELECT / BACK",
+            ),
+            InputMapper.controlsReference(ButtonLayout.NINTENDO),
+        )
+        // The mapping itself does not depend on the layout.
+        assertEquals(PsKey.ACTION, InputMapper.map(KeyEvent.KEYCODE_BUTTON_A))
+        assertEquals(PsKey.UNDO, InputMapper.map(KeyEvent.KEYCODE_BUTTON_B))
     }
 
     @Test fun physicalGamepadIgnoresVirtualDevice() {

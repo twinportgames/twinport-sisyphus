@@ -93,7 +93,7 @@ class PixelButton(context: Context, private val label: () -> String, private val
         return super.onKeyUp(keyCode, event)
     }
 
-    private fun isConfirm(k: Int) = k == KeyEvent.KEYCODE_BUTTON_A || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_CENTER
+    private fun isConfirm(k: Int) = ButtonLayout.current.isAccept(k) || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_CENTER
 
     override fun onMeasure(w: Int, h: Int) {
         setMeasuredDimension(getDefaultSize(suggestedMinimumWidth, w), getDefaultSize(suggestedMinimumHeight, h))
