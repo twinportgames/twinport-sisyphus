@@ -32,9 +32,14 @@ class BrowseActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private val boulder = LauncherCompanion(this)
 
-    override fun onResume() { super.onResume(); Prefs(this).buttonLayout; boulder.onResume() }
+    override fun onResume() { super.onResume(); Prefs(this).buttonLayout; boulder.cover.onResume() }
 
-    override fun onPause() { boulder.onPause(); super.onPause() }
+    override fun onPause() { boulder.cover.onPause(); super.onPause() }
+    override fun onStart() { super.onStart(); boulder.cover.onStart() }
+    override fun onStop() { boulder.cover.onStop(); super.onStop() }
+    override fun onDestroy() { boulder.cover.onFinish(); super.onDestroy() }
+    override fun onTopResumedActivityChanged(isTop: Boolean) { super.onTopResumedActivityChanged(isTop); boulder.cover.onTopResumedActivityChanged(isTop) }
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); boulder.cover.onWindowFocusChanged(hasFocus) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

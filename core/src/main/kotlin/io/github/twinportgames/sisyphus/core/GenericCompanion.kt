@@ -72,7 +72,7 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
             // ADR 0012: tag a page only with a level the game is showing right now.
             override fun pageTag() = lastState.takeIf { it.inLevel }?.let { "LEVEL ${it.levelNumber}" }
             override fun captureTopScreen(onResult: (android.graphics.Bitmap?) -> Unit) = host.captureTopScreen(onResult)
-            override fun onTextEditing(active: Boolean) = host.setTextEditing(active)
+            override fun onTextEditing(active: Boolean, editor: android.view.View?) = host.setTextEditing(active, editor)
         }
         val book = NotebookView(context, hooks, if (host.wide) null else (330 * density).toInt(), { overlayRoot }).also { notebook = it }
         book.applyStyle(PixelStyle.paper(density), NotebookPalette.derive(Paper.WHITE, Paper.INK, listOf(Paper.BLUE)))

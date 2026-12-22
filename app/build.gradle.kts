@@ -69,6 +69,7 @@ dependencies {
     implementation(project(":puzzlescript"))
     implementation(project(":core"))
     implementation(project(":twinport-updater"))
+    implementation(project(":twinport-companion-focus"))
     implementation("androidx.drawerlayout:drawerlayout:1.1.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")

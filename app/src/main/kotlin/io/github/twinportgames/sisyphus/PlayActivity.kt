@@ -3,7 +3,7 @@ package io.github.twinportgames.sisyphus
 import android.app.Activity
 import io.github.twinportgames.sisyphus.core.ButtonLayout
 import io.github.twinportgames.sisyphus.core.Pads
-import android.app.Presentation
+import io.github.twinportgames.companionfocus.CompanionHost as CoverHost
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.os.Build
@@ -36,7 +36,8 @@ class PlayActivity : Activity() {
     private lateinit var web: PuzzleScriptView
     private lateinit var dm: DisplayManager
     private var companion: GameCompanion? = null
-    private var presentation: Presentation? = null
+    /** The companion window on the second display, its lifetime and the controller's focus (twinport-companion-focus, ADR 0015). */
+    private var cover: CoverHost? = null
     private var drawer: DrawerLayout? = null
     private var drawerHost: FrameLayout? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -58,11 +59,6 @@ class PlayActivity : Activity() {
         }
     }
 
-    private val displayListener = object : DisplayManager.DisplayListener {
-        override fun onDisplayAdded(displayId: Int) = refreshCompanionTarget()
-        override fun onDisplayRemoved(displayId: Int) = refreshCompanionTarget()
-        override fun onDisplayChanged(displayId: Int) {}
-    }
 
     private val poller = object : Runnable {
         override fun run() {
@@ -80,8 +76,8 @@ class PlayActivity : Activity() {
         override fun perform(action: GameAction) = web.tapKey(if (action == GameAction.UNDO) PsKey.UNDO else PsKey.RESTART)
         override fun notesDir(): File = cache.notesDir(this@PlayActivity.game.id)
         override fun captureTopScreen(onResult: (android.graphics.Bitmap?) -> Unit) = web.captureCanvas(onResult)
-        override fun setTextEditing(active: Boolean) {
-            (presentation as? CompanionPresentation)?.setTyping(active)
+        override fun setTextEditing(active: Boolean, editor: View?) {
+            cover?.presentation?.setTextEntry(active, editor)
             if (active) releaseHeldKeys() // the companion window is about to take focus, so no key-up would arrive
         }
     }
@@ -123,36 +119,36 @@ class PlayActivity : Activity() {
         io.github.twinportgames.sisyphus.core.Immersive.apply(window)
 
         web.loadGame(game)
-        dm.registerDisplayListener(displayListener, handler)
-        refreshCompanionTarget()
+        cover = CoverHost(this, content = { p ->
+            val touch = p.onTouch
+            p.onTouch = { touch?.invoke(); onTouched() }
+            companionView(p.context, wide = true)
+        }, onChanged = { dual -> useDrawer(!dual) }, log = ::logInput)
         if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback)
     }
 
-    /** Picks the companion screen (Presentation) when a second display exists, else the drawer. */
-    private fun refreshCompanionTarget() {
-        val display: Display? = dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
-            .firstOrNull { it.displayId != Display.DEFAULT_DISPLAY }
-        val current = presentation?.display
-        if (display != null && current?.displayId == display.displayId) return
+    /** A fresh companion and its view; the one before it, if any, is let go. */
+    private fun companionView(context: Context, wide: Boolean): View {
         companion?.onDestroy()
-        presentation?.dismiss(); presentation = null
-        drawerHost?.removeAllViews()
         val c = CompanionRegistry.forGame(game.id)
         companion = c
-        if (display != null) {
-            drawer?.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
-            setTab(false)
-            presentation = CompanionPresentation(this, display, { e -> if (typingNote(e)) false else dispatchKeyEvent(e) }, { onTouched() }).also {
-                it.setContentView(c.createView(it.context, host(true)))
-                it.show()
-            }
-        } else {
-            drawer?.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
-            setTab(true)
-            drawerHost?.addView(c.createView(this, host(false)), ViewGroup.LayoutParams(-1, -1))
-        }
+        val v = c.createView(context, host(wide))
         c.onState(lastState)
         c.setTouchButtonsVisible(policy.buttonsVisible)
+        return v
+    }
+
+    /** Single screen: the companion goes in the drawer. With a second display the cover holds it and the drawer stays shut. */
+    private fun useDrawer(on: Boolean) {
+        drawerHost?.removeAllViews()
+        if (on) {
+            drawer?.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
+            setTab(true)
+            drawerHost?.addView(companionView(this, wide = false), ViewGroup.LayoutParams(-1, -1))
+        } else {
+            drawer?.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
+            setTab(false)
+        }
     }
 
     private fun setTab(visible: Boolean) {
@@ -188,6 +184,7 @@ class PlayActivity : Activity() {
     private fun typingNote(e: KeyEvent) = companion?.isTextEditing == true && !InputMapper.isPhysicalGamepad(e.source, e.deviceId)
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        cover?.trackKey(e)
         logInput("KEY ${if (e.action == KeyEvent.ACTION_DOWN) "DOWN" else "UP"} ${KeyEvent.keyCodeToString(e.keyCode)} " +
             "dev=${e.deviceId} name=${e.device?.name} src=0x${Integer.toHexString(e.source)} rep=${e.repeatCount} menu=$menuOpen")
         if (InputMapper.isPhysicalGamepad(e.source, e.deviceId)) noteGamepad()
@@ -207,6 +204,7 @@ class PlayActivity : Activity() {
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        cover?.trackMotion(ev)
         if (ev.source and InputDevice.SOURCE_JOYSTICK != 0 && ev.actionMasked == MotionEvent.ACTION_MOVE) {
             val hx = ev.getAxisValue(MotionEvent.AXIS_HAT_X)
             val hy = ev.getAxisValue(MotionEvent.AXIS_HAT_Y)
@@ -315,12 +313,24 @@ class PlayActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) releaseHeldKeys() else io.github.twinportgames.sisyphus.core.Immersive.apply(window)
+        cover?.onWindowFocusChanged(hasFocus)
+    }
+
+    override fun onTopResumedActivityChanged(isTop: Boolean) {
+        super.onTopResumedActivityChanged(isTop)
+        cover?.onTopResumedActivityChanged(isTop)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        cover?.onStart()
     }
 
     override fun onPause() {
         super.onPause()
         releaseHeldKeys()
         companion?.onPause()
+        cover?.onPause()
     }
 
     override fun onResume() {
@@ -328,20 +338,21 @@ class PlayActivity : Activity() {
         prefs.buttonLayout // sets ButtonLayout.current
         handler.removeCallbacks(poller)
         handler.post(poller)
+        cover?.onResume()
     }
 
     override fun onStop() {
+        cover?.onStop()
         super.onStop()
         handler.removeCallbacks(poller)
     }
 
     override fun onDestroy() {
-        if (::dm.isInitialized) dm.unregisterDisplayListener(displayListener)
+        cover?.onFinish()
         handler.removeCallbacks(poller)
         handler.removeCallbacks(axisTicker)
         if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backCallback)
         companion?.onDestroy()
-        presentation?.dismiss()
         if (::web.isInitialized) web.destroy()
         super.onDestroy()
     }

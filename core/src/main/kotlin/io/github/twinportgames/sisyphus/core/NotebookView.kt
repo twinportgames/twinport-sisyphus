@@ -347,7 +347,7 @@ class NotebookView(
         val e = edit ?: return
         val c = editorCanvas ?: return
         commitEdit()
-        editActive = true; hooks.onTextEditing(true); editNote = note; editX = note?.x ?: nx; editY = note?.y ?: ny
+        editActive = true; hooks.onTextEditing(true, e); editNote = note; editX = note?.x ?: nx; editY = note?.y ?: ny
         val r = c.pageRect()
         e.setText(note?.text ?: "")
         e.setTextColor(visible(note?.color ?: palette[colorIdx]))

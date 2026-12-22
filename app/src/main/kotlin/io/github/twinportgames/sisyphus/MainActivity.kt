@@ -56,13 +56,17 @@ class MainActivity : Activity() {
         if (::ui.isInitialized) { val keep = status.text; render(); status.text = keep }
         Prefs(this).buttonLayout // sets ButtonLayout.current (ADR 0022)
         refreshLevels()
-        boulder.onResume()
+        boulder.cover.onResume()
         updates.checkIfDue() // start screen only, at most once a day (ADR 0021)
     }
 
-    override fun onPause() { boulder.onPause(); super.onPause() }
+    override fun onPause() { boulder.cover.onPause(); super.onPause() }
+    override fun onStart() { super.onStart(); boulder.cover.onStart() }
+    override fun onStop() { boulder.cover.onStop(); super.onStop() }
+    override fun onTopResumedActivityChanged(isTop: Boolean) { super.onTopResumedActivityChanged(isTop); boulder.cover.onTopResumedActivityChanged(isTop) }
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); boulder.cover.onWindowFocusChanged(hasFocus) }
 
-    override fun onDestroy() { progress.close(); super.onDestroy() }
+    override fun onDestroy() { boulder.cover.onFinish(); progress.close(); super.onDestroy() }
 
     /** Which downloaded games have progress, read from the player's own saved state. */
     private var started: Set<String> = emptySet()
