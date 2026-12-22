@@ -179,16 +179,16 @@ class GridButton(context: Context, private val label: () -> String, val kind: Ki
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (isConfirm(keyCode)) { if (event.repeatCount == 0) { down = true; invalidate() }; return true }
+        if (isConfirm(event)) { if (event.repeatCount == 0) { down = true; invalidate() }; return true }
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (isConfirm(keyCode)) { down = false; fire(); return true }
+        if (isConfirm(event)) { down = false; fire(); return true }
         return super.onKeyUp(keyCode, event)
     }
 
-    private fun isConfirm(k: Int) = io.github.twinportgames.sisyphus.core.ButtonLayout.current.isAccept(k) || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_CENTER
+    private fun isConfirm(e: KeyEvent) = io.github.twinportgames.sisyphus.core.Pads.isAccept(e) || e.keyCode == KeyEvent.KEYCODE_ENTER || e.keyCode == KeyEvent.KEYCODE_DPAD_CENTER
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {

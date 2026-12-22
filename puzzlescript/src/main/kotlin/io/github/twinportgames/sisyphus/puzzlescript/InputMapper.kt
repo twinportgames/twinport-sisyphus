@@ -3,6 +3,7 @@ package io.github.twinportgames.sisyphus.puzzlescript
 import android.view.InputDevice
 import android.view.KeyEvent
 import io.github.twinportgames.sisyphus.core.ButtonLayout
+import io.github.twinportgames.sisyphus.core.Position
 
 /** JavaScript key codes PuzzleScript listens for. */
 object PsKey {
@@ -19,33 +20,42 @@ object PsKey {
 }
 
 /**
- * Maps the keycodes a controller reports to PuzzleScript keys, directly and without any face-button
- * remap: gameplay binds by position and never changes with the layout setting (ADR 0022). BUTTON_A
- * (south) is action, BUTTON_B (east) is undo, BUTTON_Y (north) is restart, Start and Select open the menu.
+ * Maps the keys a controller reports to PuzzleScript keys. Face buttons bind by position (ADR 0022), from the game's
+ * own controls read as an Xbox pad: south is action, east undo, north restart. Where each position is depends on the
+ * pad ([ButtonLayout.positionOf]); the layout setting only changes labels and menus. Start and Select open the menu.
  */
 object InputMapper {
-    fun map(keyCode: Int): Int? = when (keyCode) {
+    /** The PuzzleScript key for [keyCode] from [pad]; a null pad reads face buttons by Android's positional convention. */
+    fun map(keyCode: Int, pad: ButtonLayout.Companion.Pad? = null): Int? = when (ButtonLayout.positionOf(keyCode, pad)) {
+        Position.SOUTH -> PsKey.ACTION
+        Position.EAST -> PsKey.UNDO
+        Position.NORTH -> PsKey.RESTART
+        Position.WEST -> null
+        null -> mapOther(keyCode)
+    }
+
+    private fun mapOther(keyCode: Int): Int? = when (keyCode) {
         KeyEvent.KEYCODE_DPAD_LEFT -> PsKey.LEFT
         KeyEvent.KEYCODE_DPAD_UP -> PsKey.UP
         KeyEvent.KEYCODE_DPAD_RIGHT -> PsKey.RIGHT
         KeyEvent.KEYCODE_DPAD_DOWN -> PsKey.DOWN
-        KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_X -> PsKey.ACTION
-        KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_Z -> PsKey.UNDO
-        KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_R -> PsKey.RESTART
+        KeyEvent.KEYCODE_X -> PsKey.ACTION
+        KeyEvent.KEYCODE_Z -> PsKey.UNDO
+        KeyEvent.KEYCODE_R -> PsKey.RESTART
         else -> null
     }
 
     fun isMenuKey(keyCode: Int) = keyCode == KeyEvent.KEYCODE_BUTTON_START || keyCode == KeyEvent.KEYCODE_BUTTON_SELECT
 
     /**
-     * Controls reference lines, kept next to the mapping above so they cannot drift apart. The buttons never move
-     * (ADR 0022); only the printed label shown for each one follows [layout].
+     * Controls reference lines, kept next to the mapping above so they cannot drift apart: the printed label at each
+     * position on [pad] (the primary pad), under [setting].
      */
-    fun controlsReference(layout: ButtonLayout) = listOf(
+    fun controlsReference(pad: ButtonLayout.Companion.Pad?, setting: ButtonLayout = ButtonLayout.current) = listOf(
         "MOVE      D-PAD / STICK / ARROWS",
-        "ACTION    ${layout.labelFor(KeyEvent.KEYCODE_BUTTON_A)}  /  X",
-        "UNDO      ${layout.labelFor(KeyEvent.KEYCODE_BUTTON_B)}  /  Z",
-        "RESTART   ${layout.labelFor(KeyEvent.KEYCODE_BUTTON_Y)}  /  R",
+        "ACTION    ${ButtonLayout.labelOn(Position.SOUTH, pad, setting)}  /  X",
+        "UNDO      ${ButtonLayout.labelOn(Position.EAST, pad, setting)}  /  Z",
+        "RESTART   ${ButtonLayout.labelOn(Position.NORTH, pad, setting)}  /  R",
         "MENU      START / SELECT / BACK",
     )
 

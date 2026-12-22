@@ -84,16 +84,16 @@ class PixelButton(context: Context, private val label: () -> String, private val
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (isConfirm(keyCode)) { if (event.repeatCount == 0) { pressed_ = true; invalidate() }; return true }
+        if (isConfirm(event)) { if (event.repeatCount == 0) { pressed_ = true; invalidate() }; return true }
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (isConfirm(keyCode)) { pressed_ = false; invalidate(); onTap(); return true }
+        if (isConfirm(event)) { pressed_ = false; invalidate(); onTap(); return true }
         return super.onKeyUp(keyCode, event)
     }
 
-    private fun isConfirm(k: Int) = ButtonLayout.current.isAccept(k) || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_CENTER
+    private fun isConfirm(e: KeyEvent) = Pads.isAccept(e) || e.keyCode == KeyEvent.KEYCODE_ENTER || e.keyCode == KeyEvent.KEYCODE_DPAD_CENTER
 
     override fun onMeasure(w: Int, h: Int) {
         setMeasuredDimension(getDefaultSize(suggestedMinimumWidth, w), getDefaultSize(suggestedMinimumHeight, h))

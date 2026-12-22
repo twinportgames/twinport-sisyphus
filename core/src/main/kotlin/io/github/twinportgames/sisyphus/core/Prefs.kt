@@ -11,7 +11,7 @@ class Prefs(context: Context) {
 
     /** Face-button layout (ADR 0022). Also mirrored into [ButtonLayout.current]. */
     var buttonLayout: ButtonLayout
-        get() = ButtonLayout.parse(sp.getString("button_layout", null)).also { ButtonLayout.current = it; ButtonLayout.autoDetected = Pads.detect() }
+        get() = ButtonLayout.parse(sp.getString("button_layout", null)).also { ButtonLayout.current = it; Pads.refresh() }
         set(v) { sp.edit().putString("button_layout", v.name).apply(); ButtonLayout.current = v }
 
     var fpsCounter: Boolean

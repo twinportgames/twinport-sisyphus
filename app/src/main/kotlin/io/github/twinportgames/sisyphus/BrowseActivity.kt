@@ -118,12 +118,12 @@ class BrowseActivity : Activity() {
     // Swallow the back button's key-down too, so Android does not turn it into a fallback key (BACK, or DPAD_CENTER
     // when the Nintendo layout makes the south button back).
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (LauncherUi.isBack(keyCode)) return true
+        if (LauncherUi.isBack(event)) return true
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (LauncherUi.isBack(keyCode)) { finish(); return true }
+        if (LauncherUi.isBack(event)) { finish(); return true }
         return super.onKeyUp(keyCode, event)
     }
 

@@ -124,7 +124,7 @@ class MainActivity : Activity() {
         ui.settingRow("set:touch", "Touch controls", "Undo and Restart buttons. Auto hides them after gamepad use.",
             modes.map { it.label.uppercase() }, { prefs.touchControls.ordinal }) { prefs.touchControls = modes[it] }
         val layouts = ButtonLayout.entries
-        ui.settingRow("set:layout", "Button layout", "Nintendo: the button printed A (right) accepts in menus. Game controls stay put.",
+        ui.settingRow("set:layout", "Button layout", "Where A is printed: Xbox south, Nintendo east. Menus accept on A. Game controls stay put.",
             layouts.map { it.label.uppercase() }, { prefs.buttonLayout.ordinal }) { prefs.buttonLayout = layouts[it] }
         ui.settingRow("set:upd", getString(UR.string.twinport_updater_auto_check), updates.autoCheckDetail, listOf("OFF", "ON"),
             { if (updates.autoCheck) 1 else 0 }) { updates.autoCheck = it == 1 }
@@ -159,12 +159,12 @@ class MainActivity : Activity() {
     // Swallow the back button's key-down too, so Android does not turn it into a fallback key (BACK, or DPAD_CENTER
     // when the Nintendo layout makes the south button back).
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (LauncherUi.isBack(keyCode)) return true
+        if (LauncherUi.isBack(event)) return true
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (LauncherUi.isBack(keyCode)) return true // nothing above the start screen
+        if (LauncherUi.isBack(event)) return true // nothing above the start screen
         return super.onKeyUp(keyCode, event)
     }
 

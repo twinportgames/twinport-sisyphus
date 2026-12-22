@@ -2,6 +2,7 @@ package io.github.twinportgames.sisyphus
 
 import android.app.Activity
 import io.github.twinportgames.sisyphus.core.ButtonLayout
+import io.github.twinportgames.sisyphus.core.Pads
 import android.app.Presentation
 import android.content.Context
 import android.hardware.display.DisplayManager
@@ -75,7 +76,7 @@ class PlayActivity : Activity() {
     private fun host(wide: Boolean) = object : CompanionHost {
         override val game get() = this@PlayActivity.game.let { GameInfo(it.id, it.title, it.author, it.owner, it.sourceUrl) }
         override val wide = wide
-        override val controlsReference get() = InputMapper.controlsReference(ButtonLayout.current)
+        override val controlsReference get() = InputMapper.controlsReference(ButtonLayout.primary)
         override fun perform(action: GameAction) = web.tapKey(if (action == GameAction.UNDO) PsKey.UNDO else PsKey.RESTART)
         override fun notesDir(): File = cache.notesDir(this@PlayActivity.game.id)
         override fun captureTopScreen(onResult: (android.graphics.Bitmap?) -> Unit) = web.captureCanvas(onResult)
@@ -197,7 +198,7 @@ class PlayActivity : Activity() {
             if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) openMenu()
             return true
         }
-        val ps = InputMapper.map(e.keyCode) ?: return super.dispatchKeyEvent(e)
+        val ps = InputMapper.map(e.keyCode, Pads.of(e)) ?: return super.dispatchKeyEvent(e)
         when (e.action) {
             KeyEvent.ACTION_DOWN -> if (held.down(ps, e.repeatCount > 0, PsKey.isDirection(ps))) web.key(ps, true)
             KeyEvent.ACTION_UP -> if (held.up(ps)) web.key(ps, false)
@@ -284,8 +285,8 @@ class PlayActivity : Activity() {
             KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT ->
                 if (e.repeatCount == 0) closeMenu()
             else -> when { // the buttons printed A and B (ADR 0022)
-                ButtonLayout.current.isAccept(e.keyCode) -> if (e.repeatCount == 0) chooseMenuItem(menuModel.current)
-                ButtonLayout.current.isBack(e.keyCode) -> if (e.repeatCount == 0) closeMenu()
+                Pads.isAccept(e) -> if (e.repeatCount == 0) chooseMenuItem(menuModel.current)
+                Pads.isBack(e) -> if (e.repeatCount == 0) closeMenu()
             }
         }
         return true

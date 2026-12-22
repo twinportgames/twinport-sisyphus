@@ -40,6 +40,9 @@ class InputMapperTest {
         assertNull(InputMapper.map(KeyEvent.KEYCODE_BUTTON_L1))
     }
 
+    private val duo = ButtonLayout.Companion.Pad(0x2022, 0x3001, "Retroid Pocket Controller")
+    private val xbox = ButtonLayout.Companion.Pad(0x045E, 0x0B12, "Xbox Wireless Controller")
+
     @Test fun controlsReferenceMatchesTheMapping() {
         assertEquals(
             listOf(
@@ -49,12 +52,17 @@ class InputMapperTest {
                 "RESTART   Y  /  R",
                 "MENU      START / SELECT / BACK",
             ),
-            InputMapper.controlsReference(ButtonLayout.XBOX),
+            InputMapper.controlsReference(xbox, ButtonLayout.AUTO),
         )
-        assertEquals(InputMapper.controlsReference(ButtonLayout.XBOX), InputMapper.controlsReference(ButtonLayout.AUTO))
+        assertEquals(InputMapper.controlsReference(null, ButtonLayout.AUTO), InputMapper.controlsReference(xbox, ButtonLayout.AUTO))
     }
 
-    @Test fun nintendoLayoutRelabelsButtonsThatStayPut() {
+    @Test fun theDuoPlaysByPositionAndShowsItsPrintedLabels() {
+        // The Duo's pad sends the code of the printed label: the bottom button (printed B) sends BUTTON_B.
+        assertEquals(PsKey.ACTION, InputMapper.map(KeyEvent.KEYCODE_BUTTON_B, duo)) // south
+        assertEquals(PsKey.UNDO, InputMapper.map(KeyEvent.KEYCODE_BUTTON_A, duo)) // east
+        assertEquals(PsKey.RESTART, InputMapper.map(KeyEvent.KEYCODE_BUTTON_X, duo)) // north
+        assertNull(InputMapper.map(KeyEvent.KEYCODE_BUTTON_Y, duo)) // west
         assertEquals(
             listOf(
                 "MOVE      D-PAD / STICK / ARROWS",
@@ -63,11 +71,11 @@ class InputMapperTest {
                 "RESTART   X  /  R",
                 "MENU      START / SELECT / BACK",
             ),
-            InputMapper.controlsReference(ButtonLayout.NINTENDO),
+            InputMapper.controlsReference(duo, ButtonLayout.AUTO),
         )
-        // The mapping itself does not depend on the layout.
-        assertEquals(PsKey.ACTION, InputMapper.map(KeyEvent.KEYCODE_BUTTON_A))
-        assertEquals(PsKey.UNDO, InputMapper.map(KeyEvent.KEYCODE_BUTTON_B))
+        // The setting relabels; the buttons stay put.
+        assertEquals("ACTION    A  /  X", InputMapper.controlsReference(duo, ButtonLayout.XBOX)[1])
+        assertEquals(PsKey.ACTION, InputMapper.map(KeyEvent.KEYCODE_BUTTON_A, xbox))
     }
 
     @Test fun physicalGamepadIgnoresVirtualDevice() {
