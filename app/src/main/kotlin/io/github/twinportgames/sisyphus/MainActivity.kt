@@ -12,6 +12,8 @@ import android.widget.TextView
 import io.github.twinportgames.sisyphus.core.Prefs
 import io.github.twinportgames.sisyphus.core.TouchControlsMode
 import io.github.twinportgames.sisyphus.puzzlescript.*
+import io.github.twinportgames.updater.TwinportUpdater
+import io.github.twinportgames.updater.R as UR
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -32,12 +34,18 @@ class MainActivity : Activity() {
     private val io = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
     private val boulder = LauncherCompanion(this)
+    private lateinit var updates: LauncherUpdates
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         cache = GameCache(File(filesDir, "puzzlescript"))
         fetcher = GistFetcher(cache)
         progress = ProgressStore(this)
+        updates = LauncherUpdates(
+            TwinportUpdater.create(this, repo = "twinportgames/twinport-sisyphus", expectedCertSha256 = SERIES_CERT, apiBase = BuildConfig.UPDATE_API_BASE),
+            say = { status.text = it },
+            redraw = { val keep = status.text; render(); status.text = keep },
+        )
         render()
     }
 
@@ -47,6 +55,7 @@ class MainActivity : Activity() {
         if (::ui.isInitialized) { val keep = status.text; render(); status.text = keep }
         refreshLevels()
         boulder.onResume()
+        updates.checkIfDue() // start screen only, at most once a day (ADR 0021)
     }
 
     override fun onPause() { boulder.onPause(); super.onPause() }
@@ -73,6 +82,7 @@ class MainActivity : Activity() {
         ui.note("PuzzleScript games. None are included: each one is downloaded from its author.")
         status = ui.status()
         pendingStatus?.let { status.text = it; pendingStatus = null }
+        updateSection()
 
         val downloaded = cache.list()
         ui.section("On this device")
@@ -111,8 +121,31 @@ class MainActivity : Activity() {
         val modes = TouchControlsMode.entries
         ui.settingRow("set:touch", "Touch controls", "Undo and Restart buttons. Auto hides them after gamepad use.",
             modes.map { it.label.uppercase() }, { prefs.touchControls.ordinal }) { prefs.touchControls = modes[it] }
+        ui.settingRow("set:upd", getString(UR.string.twinport_updater_auto_check), updates.autoCheckDetail, listOf("OFF", "ON"),
+            { if (updates.autoCheck) 1 else 0 }) { updates.autoCheck = it == 1 }
+        ui.settingRow("set:updtest", getString(UR.string.twinport_updater_include_test_builds), "Also offers pre-releases. Off is safest.",
+            listOf("OFF", "ON"), { if (updates.includeTestBuilds) 1 else 0 }) { updates.includeTestBuilds = it == 1 }
+        ui.add(ui.button({ getString(UR.string.twinport_updater_check_now).uppercase() }) { updates.checkNow() })
         ui.note("Games belong to their authors. Each game shows its author and a link to its source.")
         ui.show(keep, first ?: gallery)
+    }
+
+    /** An offered update, or Android's install permission still to grant, as a section at the top of the start screen. */
+    private fun updateSection() {
+        updates.offer?.let { (offer, _) ->
+            ui.section("Update")
+            ui.note("Sisyphus ${offer.release.tag} is out.\n" + LauncherUpdates.shortNotes(offer.notes))
+            ui.buttonTriple(
+                ui.primary({ "UPDATE" }) { updates.choose { it.update() } },
+                ui.button({ "LATER" }) { updates.choose { it.later() } },
+                ui.button({ "SKIP THIS VERSION" }) { updates.choose { it.skipThisVersion() } },
+            )
+        }
+        if (updates.allowInstalls != null) {
+            ui.section("Update")
+            ui.note("To install the update, allow Sisyphus to install apps in Android's settings, then check again.")
+            ui.add(ui.button({ "OPEN THE SETTING" }) { updates.openInstallSetting() })
+        }
     }
 
     private fun openSource(url: String) = try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {}
@@ -196,6 +229,8 @@ class MainActivity : Activity() {
     companion object {
         private const val REQ_OUT = 11
         private const val REQ_IN = 12
+        /** SHA-256 of the Twinport series signing certificate; updates must be signed with it (ADR 0006, ADR 0021). */
+        private const val SERIES_CERT = "5db2f222cf518aa5579b8147cd09a6ccd5e33a32fc92a696c6484e9375460e61"
         private const val PLAY_URL = "https://www.puzzlescript.net/play.html?p="
     }
 }

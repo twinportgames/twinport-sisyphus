@@ -130,6 +130,17 @@ class LauncherUi(private val activity: Activity) {
         focusables += a; focusables += b
     }
 
+    /** Three buttons side by side on whole columns, sharing their rules; the last takes what is left. */
+    fun buttonTriple(a: GridButton, b: GridButton, c: GridButton) {
+        val r = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        b.ruleLeft = false; c.ruleLeft = false
+        r.addView(a, LinearLayout.LayoutParams(cells(cols / 3), cells(2)))
+        r.addView(b, LinearLayout.LayoutParams(cells(cols / 3), cells(2)))
+        r.addView(c, LinearLayout.LayoutParams(0, cells(2), 1f))
+        place(r, LinearLayout.LayoutParams(-1, -2).apply { topMargin = cell })
+        focusables += a; focusables += b; focusables += c
+    }
+
     /**
      * A game row, three cells tall: the main button plus square cells for the side actions. Consecutive rows form one
      * ruled table: no gaps, and each rule is shared with the neighbour.
