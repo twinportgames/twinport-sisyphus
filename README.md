@@ -6,6 +6,16 @@ Sisyphus is an Android app for playing [PuzzleScript](https://www.puzzlescript.n
 
 ![The Sisyphus start screen: downloaded games in a ruled table on a blue construction grid, the first row focused](docs/screenshots/launcher.png)
 
+## Install and update
+
+Pick one; all three get the same signed APK from this repo's releases.
+
+- **Obtainium (recommended):** [Add Sisyphus to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522io.github.twinportgames.sisyphus%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Ftwinportgames%252Ftwinport-sisyphus%2522%252C%2522author%2522%253A%2522twinportgames%2522%252C%2522name%2522%253A%2522Sisyphus%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Etwinport%255C%255C%255C%255C-sisyphus-%255B0-9%255D%255B0-9.%255D%252A%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D). Obtainium watches the releases and updates the app for you.
+- **Recompa:** find Sisyphus in the Recompa catalog and install it there; Recompa keeps it up to date.
+- **The APK:** download `twinport-sisyphus-<version>.apk` from the latest release and install it. Sisyphus then checks this repo for a new release once a day, on the start screen only, and offers it there. It checks that the download matches the published SHA-256 and is signed with the same key as the installed app before Android installs it. Your saves are kept.
+
+The in-app check sends one anonymous request to GitHub, with no identifiers or analytics. It is off by default when Obtainium or Recompa installed the app, and you can turn it off in Settings. Installing an update needs Android's "install unknown apps" permission for Sisyphus, which you grant yourself the first time.
+
 ## Getting games
 
 - **On this device** lists the games you have downloaded, at the top of the start screen. CONTINUE means the game has saved progress. The arrow cell opens the game's source page; the cross cell deletes the game, and asks DELETE? first.
@@ -41,6 +51,9 @@ At the bottom of the start screen:
 
 - **FPS counter** (Off, On): shows the frame rate the player is drawn at, in the notebook's header on the companion screen.
 - **Touch controls** (Auto, On, Off): see Controls.
+- **Automatic update check** (Off, On): looks for a new release once a day. Shows "Updates managed by ..." when Obtainium or Recompa installed the app.
+- **Include test builds** (Off, On): also offers pre-releases.
+- **Check for updates now:** checks right away, even with the automatic check off.
 
 ## The boulder
 
