@@ -85,3 +85,10 @@ if (!twinportCanSign) {
         }
     }
 }
+
+// Update-flow test: build an older "installed" copy with -PupdtestVersionCode=1, then the normal one as the offered update.
+providers.gradleProperty("updtestVersionCode").orNull?.toInt()?.let { code ->
+    androidComponents.onVariants(androidComponents.selector().withBuildType("updtest")) { v ->
+        v.outputs.forEach { it.versionCode.set(code) }
+    }
+}
