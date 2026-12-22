@@ -8,9 +8,11 @@ Sisyphus is an Android app for playing [PuzzleScript](https://www.puzzlescript.n
 
 ## Install and update
 
+[![Get Sisyphus on Obtainium](docs/badge_obtainium.png)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522io.github.twinportgames.sisyphus%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Ftwinportgames%252Ftwinport-sisyphus%2522%252C%2522author%2522%253A%2522twinportgames%2522%252C%2522name%2522%253A%2522Sisyphus%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Etwinport%255C%255C%255C%255C-sisyphus-%255B0-9%255D%255B0-9.%255D%252A%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D)
+
 Pick one; all three get the same signed APK from this repo's releases.
 
-- **Obtainium (recommended):** [Add Sisyphus to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522io.github.twinportgames.sisyphus%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Ftwinportgames%252Ftwinport-sisyphus%2522%252C%2522author%2522%253A%2522twinportgames%2522%252C%2522name%2522%253A%2522Sisyphus%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Etwinport%255C%255C%255C%255C-sisyphus-%255B0-9%255D%255B0-9.%255D%252A%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D). Obtainium watches the releases and updates the app for you.
+- **Obtainium (recommended):** Obtainium watches the releases and updates the app for you.
 - **Recompa:** find Sisyphus in the Recompa catalog and install it there; Recompa keeps it up to date.
 - **The APK:** download `twinport-sisyphus-<version>.apk` from the latest release and install it. Sisyphus then checks this repo for a new release once a day, on the start screen only, and offers it there. It checks that the download matches the published SHA-256 and is signed with the same key as the installed app before Android installs it. Your saves are kept.
 
@@ -76,6 +78,7 @@ Your game progress (kept by the PuzzleScript player), downloaded games and noteb
 - "One must imagine Sisyphus happy" is from Albert Camus, *The Myth of Sisyphus* (1942).
 - Every game is the work of its author, shown with attribution and a link to the source. The shelf includes games by Jonah Ostroff, Alan Hazelden, Tyler Glaiel, David Skinner, Joshua Minor, Stephen Lavelle, beekie, galactical, Rosden Shadow, CHz, wryandbeary and Ali Nikkhah. If you are an author and want a game removed from the shelf, open an issue.
 - Third-party code inside the player and its licences: see `NOTICE`.
+- The "Get it on Obtainium" badge (`docs/badge_obtainium.png`) is from [Obtainium](https://github.com/ImranR98/Obtainium) by Imran Remtulla, GPL-3.0, unmodified. Sisyphus is not affiliated with Obtainium.
 - The launcher and gallery screenshots show Sisyphus's own screens; the game titles and authors listed in them are their authors'. The play screenshot shows the first level of [Kettle](https://github.com/increpare/PuzzleScript/blob/master/src/demo/kettle.txt) by Stephen Lavelle (increpare), which ships in the MIT-licensed PuzzleScript repository.
 
 Sisyphus is not affiliated with PuzzleScript or any game author.
