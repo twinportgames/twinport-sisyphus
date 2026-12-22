@@ -23,6 +23,20 @@ class Prefs(context: Context) {
         get() = sp.getInt("summits", 0)
         set(v) { sp.edit().putInt("summits", v).apply() }
 
+    /** The boulder's heavy landing, each part switched on its own (user, 22 Dec: "Build it", all on and subtle). */
+    var boulderShake: Boolean
+        get() = sp.getBoolean("boulder_shake", true)
+        set(v) { sp.edit().putBoolean("boulder_shake", v).apply() }
+    var boulderImpact: Boolean
+        get() = sp.getBoolean("boulder_impact", true)
+        set(v) { sp.edit().putBoolean("boulder_impact", v).apply() }
+    var boulderSound: Boolean
+        get() = sp.getBoolean("boulder_sound", true)
+        set(v) { sp.edit().putBoolean("boulder_sound", v).apply() }
+    var boulderRumble: Boolean
+        get() = sp.getBoolean("boulder_rumble", true)
+        set(v) { sp.edit().putBoolean("boulder_rumble", v).apply() }
+
     var touchControls: TouchControlsMode
         get() = TouchControlsMode.parse(sp.getString("touch_controls", null))
         set(v) { sp.edit().putString("touch_controls", v.name).apply() }

@@ -26,6 +26,11 @@ class BoulderPhysics(var summits: Int = 0, private val onSummit: (Int) -> Unit =
     /** True for a moment after a summit: the flag is up and the count is drawn in blue. */
     val flagUp get() = phase == Phase.SUMMIT
 
+    /** Called once when a falling boulder hits the flat at the foot of the hill (the heavy landing). */
+    var onLand: (() -> Unit)? = null
+    /** Called once when the boulder reaches the flag. */
+    var onSummitReached: (() -> Unit)? = null
+
     private var v = 0f
     private var target = 0f
     private var timer = 0f
@@ -67,7 +72,7 @@ class BoulderPhysics(var summits: Int = 0, private val onSummit: (Int) -> Unit =
                 val before = s
                 s = (s + v * t).coerceIn(0f, 1f)
                 travelled += s - before
-                if (s >= SUMMIT_AT) { s = 1f; v = 0f; phase = Phase.SUMMIT; timer = 0f; summits++; onSummit(summits) }
+                if (s >= SUMMIT_AT) { s = 1f; v = 0f; phase = Phase.SUMMIT; timer = 0f; summits++; onSummit(summits); onSummitReached?.invoke() }
             }
             Phase.SUMMIT -> { timer += t; if (timer >= SUMMIT_HOLD) { s = SUMMIT_AT - 0.001f; v = 0f; startRollBack() } }
             Phase.ROLL, Phase.FALL -> {
@@ -77,6 +82,7 @@ class BoulderPhysics(var summits: Int = 0, private val onSummit: (Int) -> Unit =
                 val before = s
                 s += v * t
                 travelled += s - before
+                if (phase == Phase.FALL && before > SLOPE_START && s <= SLOPE_START) onLand?.invoke()
                 if (s <= 0f || (!onSlope && kotlin.math.abs(v) < 0.02f)) {
                     s = max(0f, s); v = 0f
                     phase = if (phase == Phase.FALL) Phase.FADE else Phase.REST

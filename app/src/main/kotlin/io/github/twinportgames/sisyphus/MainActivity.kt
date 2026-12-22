@@ -123,6 +123,15 @@ class MainActivity : Activity() {
         val modes = TouchControlsMode.entries
         ui.settingRow("set:touch", "Touch controls", "Undo and Restart buttons. Auto hides them after gamepad use.",
             modes.map { it.label.uppercase() }, { prefs.touchControls.ordinal }) { prefs.touchControls = modes[it] }
+        val onOff = listOf("OFF", "ON")
+        ui.settingRow("set:bshake", "Boulder: shake", "The second screen shakes a little when the boulder lands.", onOff,
+            { if (prefs.boulderShake) 1 else 0 }) { prefs.boulderShake = it == 1 }
+        ui.settingRow("set:bimpact", "Boulder: impact frames", "Two quick flash frames when it lands.", onOff,
+            { if (prefs.boulderImpact) 1 else 0 }) { prefs.boulderImpact = it == 1 }
+        ui.settingRow("set:bsound", "Boulder: sound", "A thud when it lands and a chime at the flag.", onOff,
+            { if (prefs.boulderSound) 1 else 0 }) { prefs.boulderSound = it == 1 }
+        ui.settingRow("set:brumble", "Boulder: rumble", "A short vibration when it lands.", onOff,
+            { if (prefs.boulderRumble) 1 else 0 }) { prefs.boulderRumble = it == 1 }
         val layouts = ButtonLayout.entries
         ui.settingRow("set:layout", "Button layout", "Where A is printed: Xbox south, Nintendo east. Menus accept on A. Game controls stay put.",
             layouts.map { it.label.uppercase() }, { prefs.buttonLayout.ordinal }) { prefs.buttonLayout = layouts[it] }

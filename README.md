@@ -54,13 +54,14 @@ At the bottom of the start screen:
 - **FPS counter** (Off, On): shows the frame rate the player is drawn at, in the notebook's header on the companion screen.
 - **Touch controls** (Auto, On, Off): see Controls.
 - **Button layout** (Auto, Xbox, Nintendo): see Controls.
+- **Boulder: shake, impact frames, sound, rumble**: the parts of the boulder's landing, each on or off. The chime at the flag goes with sound.
 - **Automatic update check** (Off, On): looks for a new release once a day. Shows "Updates managed by ..." when Obtainium or Recompa installed the app.
 - **Include test builds** (Off, On): also offers pre-releases.
 - **Check for updates now:** checks right away, even with the automatic check off.
 
 ## The boulder
 
-While the start screen or the gallery is open, the second display shows a boulder at the foot of a hill. Drag it up, or hold R1 on your controller. It is heavy and gets heavier the higher it goes, so a summit takes a few seconds of steady pushing, and when it reaches the flag your SUMMITS count goes up by one. Then it rolls back down, as it always does. One must imagine Sisyphus happy.
+While the start screen or the gallery is open, the second display shows a boulder at the foot of a hill. Drag it up, or hold R1 on your controller. It is heavy and gets heavier the higher it goes, so a summit takes a few seconds of steady pushing, and when it reaches the flag your SUMMITS count goes up by one. Then it rolls back down, as it always does, and lands with a thud, a little shake and a short rumble. One must imagine Sisyphus happy.
 
 ## Notebook
 

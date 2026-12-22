@@ -63,4 +63,16 @@ class BoulderPhysicsTest {
         b.run(3f)
         assertEquals(1, b.summits)
     }
+
+    @Test fun aFallLandsOnceAndASmallRollDoesNot() {
+        val b = BoulderPhysics()
+        var lands = 0; var summits = 0
+        b.onLand = { lands++ }; b.onSummitReached = { summits++ }
+        b.grab(0.1f); b.drag(0.3f); b.run(3f); b.release(); b.run(20f)
+        assertEquals(0, lands) // a nudge is not a fall
+        b.grab(0.1f); b.drag(1f); b.run(10f)
+        assertEquals(1, summits)
+        b.run(20f)
+        assertEquals(1, lands)
+    }
 }

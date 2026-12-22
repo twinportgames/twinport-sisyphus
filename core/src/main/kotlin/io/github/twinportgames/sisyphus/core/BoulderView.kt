@@ -40,7 +40,30 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
     private var lineUnit = 1
     private var pushing = false
 
-    init { contentDescription = "A boulder at the foot of a hill. Drag it up." }
+    // The heavy landing (user, 22 Dec): two impact frames, a short shake, a puff of dust, a thud and a rumble.
+    private val fx = BoulderFx(context)
+    private var landedAt = 0L
+    private var dust: List<FloatArray> = emptyList() // x, y, vx, vy in art pixels at landing
+
+    init {
+        contentDescription = "A boulder at the foot of a hill. Drag it up, or hold R1."
+        physics.onLand = ::landed
+        physics.onSummitReached = { fx.summit(prefs.boulderSound) }
+    }
+
+    private fun landed() {
+        landedAt = SystemClock.uptimeMillis()
+        val rnd = java.util.Random(landedAt)
+        val (cx, _) = centre(BoulderPhysics.SLOPE_START)
+        dust = List(16) {
+            val side = if (rnd.nextBoolean()) 1f else -1f
+            floatArrayOf((cx + side * radius * (0.9f + 0.5f * rnd.nextFloat())) / b, groundY / b - 1f,
+                side * (0.3f + rnd.nextFloat()), -(0.5f + rnd.nextFloat()))
+        }
+        fx.land(prefs.boulderSound, prefs.boulderRumble)
+    }
+
+    override fun onDetachedFromWindow() { fx.release(); super.onDetachedFromWindow() }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         b = max(3, h / 120)
@@ -119,25 +142,44 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
         if (pushing) physics.drag(physics.s + PUSH_LEAD)
         val moving = physics.step(if (last == 0L) 0f else (now - last) / 1000f)
         last = now
+        val since = if (landedAt == 0L) Long.MAX_VALUE else now - landedAt
+        val impact = if (!prefs.boulderImpact) 0 else when { since < 50 -> 1; since < 100 -> 2; else -> 0 }
+        val shaking = prefs.boulderShake && since < SHAKE_MS
+        val save = c.save()
+        if (shaking) {
+            val k = since / 33f
+            val amp = 1.5f * b * Math.pow(0.72, k.toDouble()).toFloat()
+            c.translate(snap(amp * sin(k * 2.1f)), snap(amp * cos(k * 1.7f)))
+        }
 
-        drawHill(c)
+        drawHill(c, inverted = impact == 1)
         drawFlag(c)
+        if (since < DUST_MS) drawDust(c, since / 33f)
         // The count steps aside while the line fills the screen, and comes back as it fades.
         if (physics.overlay < 1f) drawCounter(c, 1f - physics.overlay)
         if (physics.overlay > 0f) drawLine(c, physics.overlay)
-        drawBoulder(c, halo = physics.overlay > 0f)
-        if (moving) postInvalidateOnAnimation() else last = 0L
+        drawBoulder(c, halo = physics.overlay > 0f, silhouette = impact == 2)
+        c.restoreToCount(save)
+        if (moving || since < SHAKE_MS) postInvalidateOnAnimation() else last = 0L
     }
 
     private fun cell(c: Canvas, x: Float, y: Float, color: Int) { fill.color = color; c.drawRect(x, y, x + b, y + b, fill) }
 
-    private fun drawHill(c: Canvas) {
+    private fun drawDust(c: Canvas, k: Float) {
+        for (d in dust) {
+            val x = (d[0] + d[2] * k).roundToInt() * b.toFloat()
+            val y = min(d[1] + d[3] * k + 0.3f * k * k, groundY / b - 1f).roundToInt() * b.toFloat()
+            cell(c, x, y, Paper.INK_SOFT)
+        }
+    }
+
+    private fun drawHill(c: Canvas, inverted: Boolean = false) {
         val w = width; val h = height
         var x = 0f
         while (x < w) {
             val top = snap(groundAt(x + b / 2f))
-            fill.color = Paper.GROUND; c.drawRect(x, top, x + b, h.toFloat(), fill)
-            cell(c, x, top, Paper.INK)
+            fill.color = if (inverted) Paper.INK else Paper.GROUND; c.drawRect(x, top, x + b, h.toFloat(), fill)
+            cell(c, x, top, if (inverted) Paper.GROUND else Paper.INK)
             var y = top + 3 * b
             while (y < h) {
                 if (((x / b).toInt() + (y / b).toInt()) % 4 == 0) cell(c, x, y, Paper.INK_SOFT)
@@ -200,7 +242,7 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
         }
     }
 
-    private fun drawBoulder(c: Canvas, halo: Boolean) {
+    private fun drawBoulder(c: Canvas, halo: Boolean, silhouette: Boolean = false) {
         val (cx, cy) = centre(physics.s)
         val r = 11
         val pathLen = (topX - restX)
@@ -215,9 +257,13 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
             val crack = kotlin.math.abs(rj - 0.5f * ri) < 0.6f && ri > -6f && ri < 5f
             val speck = Math.floorMod(ri.roundToInt() * 7 + rj.roundToInt() * 13, 23) == 0
             val shade = i + j > 9
-            cell(c, x, y, when { edge || crack -> Paper.INK; speck || shade -> Paper.INK_SOFT; else -> Paper.WHITE })
+            cell(c, x, y, when { silhouette || edge || crack -> Paper.INK; speck || shade -> Paper.INK_SOFT; else -> Paper.WHITE })
         }
     }
 
-    private companion object { const val PUSH_LEAD = 0.08f }
+    private companion object {
+        const val PUSH_LEAD = 0.08f
+        const val SHAKE_MS = 420L
+        const val DUST_MS = 300L
+    }
 }
