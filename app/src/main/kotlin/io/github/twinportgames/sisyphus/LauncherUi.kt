@@ -15,6 +15,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import io.github.twinportgames.sisyphus.core.Immersive
 import io.github.twinportgames.sisyphus.core.PixelFont
 
 /**
@@ -228,6 +229,7 @@ class LauncherUi(private val activity: Activity) {
         @Suppress("DEPRECATION") run { w.statusBarColor = Grid.GROUND; w.navigationBarColor = Grid.GROUND }
         val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         w.insetsController?.setSystemBarsAppearance(light, light)
+        Immersive.apply(w)
         if (place == null) { default.isFocusedByDefault = true; default.requestFocus(); return }
         val target = focusables.firstOrNull { place.key != null && it.tag == place.key }
             ?: focusables.getOrNull(place.index.coerceAtMost(focusables.size - 1)) ?: default

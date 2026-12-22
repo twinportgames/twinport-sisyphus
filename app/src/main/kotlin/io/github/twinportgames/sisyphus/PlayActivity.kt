@@ -120,7 +120,7 @@ class PlayActivity : Activity() {
         menu = PauseMenuView(this, menuModel, ::menuLabel, ::chooseMenuItem).also { it.visibility = View.GONE }
         frame.addView(menu, FrameLayout.LayoutParams(-1, -1))
         setContentView(dl)
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        io.github.twinportgames.sisyphus.core.Immersive.apply(window)
 
         web.loadGame(game)
         dm.registerDisplayListener(displayListener, handler)
@@ -314,7 +314,7 @@ class PlayActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) releaseHeldKeys()
+        if (!hasFocus) releaseHeldKeys() else io.github.twinportgames.sisyphus.core.Immersive.apply(window)
     }
 
     override fun onPause() {

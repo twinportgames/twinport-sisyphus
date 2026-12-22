@@ -13,6 +13,7 @@ class CompanionPresentation(context: Context, display: Display, private val onKe
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window?.addFlags(NO_FOCUS)
+        Immersive.apply(window)
     }
 
     /**
