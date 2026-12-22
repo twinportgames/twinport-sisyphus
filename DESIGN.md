@@ -234,7 +234,7 @@ Opaque Sheet over the game, PAUSED in tracked ink capitals, and full-width squar
 
 ### The boulder (launcher second screen, ADR 0017)
 While the launcher or gallery is open, the second display shows grid paper, a stepped hill rising to a blue flag on the right, and a boulder (our own pixel art: white, ink edge and crack, pencil shading) at the foot on the left. "SUMMITS" in Pencil and the count in large ink sit top left; the count is kept in app data.
-- **Drag** the boulder up. It follows the finger, heavier the higher it is.
+- **Drag** the boulder up. It is heavy: slow to get moving, it can only be pushed so fast uphill, the slope keeps pulling it back, and it gets heavier the higher it is, so a summit takes a few seconds of steady pushing. Let go and it keeps its momentum for a moment before rolling back.
 - **Summit:** the flag rises, the count turns blue with "+1" for 0.8s, then the boulder tips back anyway.
 - **Fall:** whenever it rolls back from more than a fifth of the way up, ONE MUST / IMAGINE / SISYPHUS / HAPPY (Albert Camus, *The Myth of Sisyphus*) fills the screen in blue pixel blocks behind the boulder, which keeps a Sheet halo to stay readable. Touch is ignored until the boulder rests, then the words fade out over 0.5s.
 - Touch only, like every companion (ADR 0015). The controller keeps driving the launcher.
