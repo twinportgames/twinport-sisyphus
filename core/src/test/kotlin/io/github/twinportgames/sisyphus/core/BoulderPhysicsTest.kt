@@ -54,4 +54,13 @@ class BoulderPhysicsTest {
         val before = high.s; high.drag(1f); high.step(1 / 60f)
         assertTrue("low step ${low.s} vs high step ${high.s - before}", low.s / 0.3f > (high.s - before) / (1f - before))
     }
+
+    @Test fun aSummitTakesDeliberatePushing() {
+        val b = BoulderPhysics()
+        b.grab(0.05f); b.drag(1f)
+        b.run(2.5f)
+        assertEquals(0, b.summits)
+        b.run(3f)
+        assertEquals(1, b.summits)
+    }
 }
