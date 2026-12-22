@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "twinport-sisyphus"
-include(":app", ":puzzlescript", ":core")
+include(":app", ":puzzlescript", ":core", ":twinport-updater")

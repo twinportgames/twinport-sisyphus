@@ -1,0 +1,4 @@
+core-repo: recomp-building
+commit: 90f3e390a2cac9b323811174e42055e54e1d9b60
+path: android/twinport-updater
+Vendored by `portkit sync-updater`. Do not edit here; change the core module and sync again.

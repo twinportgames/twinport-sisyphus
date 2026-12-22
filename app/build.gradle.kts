@@ -24,6 +24,7 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "0.2.0"
+        buildConfigField("String", "UPDATE_API_BASE", "null")
         ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {
@@ -43,11 +44,22 @@ android {
             // Without the signing properties the release APK is left unsigned (the build still succeeds).
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
+        // Update-flow test only (ADR 0021): a separate, debuggable app id signed with the series key, so the shared updater can
+        // be run against the local test server without touching the installed Sisyphus. Never released.
+        create("updtest") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".updtest"
+            buildConfigField("String", "UPDATE_API_BASE", "\"http://127.0.0.1:8000\"")
+            isDebuggable = true
+            matchingFallbacks += listOf("debug")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    buildFeatures { buildConfig = true }
     kotlinOptions { jvmTarget = "17" }
     sourceSets["main"].java.srcDir("src/main/kotlin")
     sourceSets["test"].java.srcDir("src/test/kotlin")
@@ -56,6 +68,7 @@ android {
 dependencies {
     implementation(project(":puzzlescript"))
     implementation(project(":core"))
+    implementation(project(":twinport-updater"))
     implementation("androidx.drawerlayout:drawerlayout:1.1.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")
