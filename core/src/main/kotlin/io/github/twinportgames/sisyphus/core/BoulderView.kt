@@ -21,7 +21,8 @@ import kotlin.math.sin
  * The launcher's companion screen: a boulder at the foot of a stepped hill on grid paper, our own pixel art (ADR 0017).
  * Drag it up and it follows, heavily; reach the flag and SUMMITS ticks; it always rolls back down. Every fall shows
  * "ONE MUST IMAGINE SISYPHUS HAPPY" (Albert Camus, The Myth of Sisyphus) across the screen while touch is ignored.
- * Touch only (ADR 0015).
+ * Holding R1 (or R2) on a gamepad pushes it too ([push]), so the toy works without touch (user, 22 Dec: "allow dpad
+ * control of ufo 50 launcher screen, and for other projects too"); the launcher passes the key in from the main screen.
  */
 @SuppressLint("ViewConstructor")
 class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
@@ -37,6 +38,7 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
     private var radius = 0f
     private var lines: List<Pair<Bitmap, Int>> = emptyList()
     private var lineUnit = 1
+    private var pushing = false
 
     init { contentDescription = "A boulder at the foot of a hill. Drag it up." }
 
@@ -101,12 +103,20 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
         return true
     }
 
+    /** Starts or stops a gamepad push: a hand held just ahead of the boulder, so it climbs as heavily as by touch. */
+    fun push(held: Boolean) {
+        if (held == pushing) return
+        pushing = held
+        if (held) { if (physics.grab(physics.s + PUSH_LEAD)) kick() } else physics.release()
+    }
+
     private fun kick() { last = SystemClock.uptimeMillis(); postInvalidateOnAnimation() }
 
     // --- drawing ---
 
     override fun onDraw(c: Canvas) {
         val now = SystemClock.uptimeMillis()
+        if (pushing) physics.drag(physics.s + PUSH_LEAD)
         val moving = physics.step(if (last == 0L) 0f else (now - last) / 1000f)
         last = now
 
@@ -160,6 +170,11 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
         val n = physics.summits.toString()
         val base = y0 + 7 * lu + 4 * lu + 7 * nu
         PixelFont.draw(c, n, x, base, text)
+        text.textSize = PixelFont.size(lu); text.letterSpacing = PixelFont.tracking(2); text.color = Paper.INK_SOFT
+        text.alpha = (255 * alpha).toInt()
+        PixelFont.draw(c, "HOLD R1 TO PUSH", x, base + 4 * lu + 7 * lu, text)
+        text.textSize = PixelFont.size(nu); text.letterSpacing = 0f
+        text.color = if (physics.flagUp) Paper.BLUE else Paper.INK
         if (physics.flagUp) {
             val nw = text.measureText(n)
             text.textSize = PixelFont.size(lu)
@@ -203,4 +218,6 @@ class BoulderView(context: Context, private val prefs: Prefs) : View(context) {
             cell(c, x, y, when { edge || crack -> Paper.INK; speck || shade -> Paper.INK_SOFT; else -> Paper.WHITE })
         }
     }
+
+    private companion object { const val PUSH_LEAD = 0.08f }
 }

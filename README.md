@@ -60,7 +60,7 @@ At the bottom of the start screen:
 
 ## The boulder
 
-While the start screen or the gallery is open, the second display shows a boulder at the foot of a hill. Drag it up. It is heavy and gets heavier the higher it goes, so a summit takes a few seconds of steady pushing, and when it reaches the flag your SUMMITS count goes up by one. Then it rolls back down, as it always does. One must imagine Sisyphus happy.
+While the start screen or the gallery is open, the second display shows a boulder at the foot of a hill. Drag it up, or hold R1 on your controller. It is heavy and gets heavier the higher it goes, so a summit takes a few seconds of steady pushing, and when it reaches the flag your SUMMITS count goes up by one. Then it rolls back down, as it always does. One must imagine Sisyphus happy.
 
 ## Notebook
 

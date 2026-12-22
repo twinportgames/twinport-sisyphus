@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.view.Display
+import android.view.KeyEvent
 import io.github.twinportgames.sisyphus.core.BoulderView
 import io.github.twinportgames.sisyphus.core.CompanionPresentation
 import io.github.twinportgames.sisyphus.core.PaperGrid
@@ -43,8 +44,17 @@ class LauncherCompanion(private val activity: Activity) {
             background = PaperGrid(pitch, 0, 0, maxOf(1, Math.round(density / 2)))
         }
         p.setContentView(view)
-        try { p.show(); shown = p } catch (_: Exception) { shown = null }
+        try { p.show(); shown = p; boulder = view } catch (_: Exception) { shown = null }
     }
 
-    private fun dismiss() { shown?.dismiss(); shown = null }
+    private fun dismiss() { boulder?.push(false); boulder = null; shown?.dismiss(); shown = null }
+
+    private var boulder: BoulderView? = null
+
+    /** R1 or R2 held pushes the boulder; true when [e] was one of them. */
+    fun onPushKey(e: KeyEvent): Boolean {
+        if (e.keyCode != KeyEvent.KEYCODE_BUTTON_R1 && e.keyCode != KeyEvent.KEYCODE_BUTTON_R2) return false
+        if (e.repeatCount == 0) boulder?.push(e.action == KeyEvent.ACTION_DOWN)
+        return true
+    }
 }
