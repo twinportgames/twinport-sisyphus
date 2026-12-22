@@ -15,14 +15,15 @@ import io.github.twinportgames.sisyphus.core.Prefs
 class LauncherCompanion(activity: Activity) {
     private var boulder: BoulderView? = null
 
-    val cover = CoverHost(activity, content = { p ->
+    // Lazy: the host asks for system services, which an Activity has only from onCreate; first used in onStart.
+    val cover by lazy { CoverHost(activity, content = { p ->
         val density = p.context.resources.displayMetrics.density
         boulder?.push(false)
         BoulderView(p.context, Prefs(activity)).apply {
             val pitch = Math.round(40 * density)
             background = PaperGrid(pitch, 0, 0, maxOf(1, Math.round(density / 2)))
         }.also { boulder = it }
-    }, onChanged = { showing -> if (!showing) { boulder?.push(false); boulder = null } })
+    }, onChanged = { showing -> if (!showing) { boulder?.push(false); boulder = null } }) }
 
     /** R1 or R2 held pushes the boulder; true when [e] was one of them. */
     fun onPushKey(e: KeyEvent): Boolean {
