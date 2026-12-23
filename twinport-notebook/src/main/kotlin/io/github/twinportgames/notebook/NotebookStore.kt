@@ -1,4 +1,4 @@
-package io.github.twinportgames.sisyphus.core
+package io.github.twinportgames.notebook
 
 import java.io.File
 

@@ -1,0 +1,5 @@
+core-repo: recomp-building
+branch: feat/notebook-delete-confirm (not merged)
+commit: 5109797637326e7117d5b07f61e01a64391074c0
+path: android/twinport-notebook
+Vendored by hand (no portkit sync command for this module yet). Do not edit here; change the core module and vendor again.

@@ -23,6 +23,12 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import io.github.twinportgames.notebook.DeleteConfirm
+import io.github.twinportgames.notebook.Notebook
+import io.github.twinportgames.notebook.NotebookPage
+import io.github.twinportgames.notebook.NotebookStore
+import io.github.twinportgames.notebook.Stroke
+import io.github.twinportgames.notebook.TextNote
 import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -125,7 +131,7 @@ class NotebookView(
             PixelFont.style(this, PixelFont.unit(context, 1.6f), 1); gravity = Gravity.CENTER
             setTextColor(Paper.INK_SOFT)
         }
-        undoDelete = button({ "UNDO" }, 20f) { restorePage() }.also { it.visibility = GONE }
+        undoDelete = button({ DeleteConfirm.UNDO }, 20f) { restorePage() }.also { it.visibility = GONE }
         browse.addView(row(76, prev, pageLabel, next, undoDelete, add, weights = floatArrayOf(1.1f, 2.2f, 1.1f, 1.1f, 1.1f)))
         addView(browse, LayoutParams(-1, if (canvasHeightPx != null) -2 else -1))
 
@@ -144,10 +150,10 @@ class NotebookView(
 
         // Delete confirm, over the page so the page in question stays in view. NO (filled, the default) lands where the
         // DELETE PAGE tap was; YES is plain and far to the left; a tap anywhere outside the box is NO.
-        val yes = button({ "YES" }, 20f) { answer(DeleteConfirm.Tap.YES) }
-        confirmNo = button({ "NO" }, 20f, true) { answer(DeleteConfirm.Tap.NO) }
+        val yes = button({ DeleteConfirm.YES }, 20f) { answer(DeleteConfirm.Tap.YES) }
+        confirmNo = button({ DeleteConfirm.NO }, 20f, true) { answer(DeleteConfirm.Tap.NO) }
         confirmTitle = TextView(context).apply {
-            PixelFont.style(this, PixelFont.unit(context, 1.6f), 1); gravity = Gravity.CENTER; text = "DELETE THIS PAGE?"
+            PixelFont.style(this, PixelFont.unit(context, 1.6f), 1); gravity = Gravity.CENTER; text = DeleteConfirm.QUESTION
         }
         confirmBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL; isClickable = true
@@ -253,13 +259,13 @@ class NotebookView(
     private fun deletePage() {
         if (notebook.deleteCurrent() == null) return
         loadLayers(); rebuildAll(); changed()
-        flash("PAGE DELETED")
+        flash(DeleteConfirm.DELETED)
     }
 
     private fun restorePage() {
-        if (!notebook.restoreDeleted()) return
+        if (notebook.undoDelete() == null) return
         loadLayers(); rebuildAll(); changed()
-        flash("PAGE RESTORED")
+        flash(DeleteConfirm.RESTORED)
     }
 
     private fun movePage(delta: Int) { if (notebook.moveCurrent(delta)) changed() }
@@ -328,7 +334,7 @@ class NotebookView(
     private fun buildEditor(): LinearLayout {
         val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; isClickable = true; setBackgroundColor(style.bg) }
         val snapBtn = button({ "SHOT" }, filled = false) { snapshot() }
-        val undo = button({ "UNDO" }) { notebook.current?.let { if (it.undo()) { rebuildAll(); changed() } } }
+        val undo = button({ "UNDO" }) { notebook.current?.let { if (it.undo()) { notebook.expireUndo(); rebuildAll(); changed() } } }
         val redo = button({ "REDO" }, 18f) { notebook.current?.let { if (it.redo()) { rebuildAll(); changed() } } }
         val done = button({ "DONE" }, filled = true) { exitEdit() }
         root.addView(row(76, writeTool, snapBtn, drawTool, undo, done, weights = floatArrayOf(1f, 1.2f, 1f, 1f, 1f)))
@@ -409,7 +415,7 @@ class NotebookView(
 
     private fun changed() {
         preview.invalidate(); editorCanvas?.invalidate(); refreshHeader()
-        undoDelete.visibility = if (notebook.lastDeleted != null) VISIBLE else GONE
+        undoDelete.visibility = if (notebook.canUndoDelete) VISIBLE else GONE
         handler.removeCallbacks(saveRun); handler.postDelayed(saveRun, 600)
     }
 
@@ -446,8 +452,11 @@ class NotebookView(
         (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(e.windowToken, 0)
         val page = notebook.current
         if (page != null) {
-            if (note != null) { if (txt.isEmpty()) page.texts.remove(note) else note.text = txt }
-            else if (txt.isNotEmpty()) page.texts.add(TextNote(editX, editY, txt, palette[colorIdx]))
+            // Undoable steps (shared model), and any change ends the page-delete UNDO, as in Void Stranger.
+            val before = page.texts.size to note?.text
+            if (note != null) { if (txt.isEmpty()) page.removeNote(note) else page.editNote(note, txt) }
+            else if (txt.isNotEmpty()) page.addNote(TextNote(editX, editY, txt, palette[colorIdx]))
+            if (before != (page.texts.size to note?.text)) notebook.expireUndo()
             // keep the note inside the page: about 0.032 of the page width per character
             (note ?: page.texts.lastOrNull())?.let { it.x = it.x.coerceAtMost((1f - it.text.length * 0.032f - 0.02f).coerceAtLeast(0f)) }
         }
@@ -472,7 +481,7 @@ class NotebookView(
     fun close() {
         if (closed) return
         confirm.dismiss()
-        notebook.forgetDeleted() // R4: UNDO does not outlive the game; the held page's layers go with this last save
+        notebook.expireUndo() // R4: UNDO does not outlive the game; the held page's layers go with this last save
         save()
         closed = true
         syncTextTool()
@@ -634,7 +643,7 @@ class NotebookView(
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     val pts = cur; val s = curStroke
                     cur = null; curStroke = null
-                    if (pts != null && s != null) { notebook.current?.addStroke(s.copy(points = pts.toList())); changed() }
+                    if (pts != null && s != null) { notebook.current?.addStroke(s.copy(points = pts.toList())); notebook.expireUndo(); changed() }
                 }
             }
             invalidate()

@@ -29,6 +29,7 @@ class MainActivity : Activity() {
     private lateinit var cache: GameCache
     private lateinit var fetcher: GistFetcher
     private lateinit var ui: LauncherUi
+    private val confirm = LauncherConfirm(this)
     private lateinit var status: TextView
     private lateinit var progress: ProgressStore
     private var pendingStatus: String? = null
@@ -81,6 +82,7 @@ class MainActivity : Activity() {
     }
 
     private fun render() {
+        confirm.close() // a re-render replaces the screen the box stood over; nothing is deleted
         val keep = if (::ui.isInitialized) ui.snapshot() else null
         ui = LauncherUi(this)
         val gallery = ui.primary({ "GALLERY" }) { startActivity(Intent(this, BrowseActivity::class.java)) }
@@ -100,7 +102,7 @@ class MainActivity : Activity() {
             ui.gameRow(
                 row,
                 ui.iconButton("dsrc:${g.id}", GridButton.Glyph.SOURCE, "Open the source of ${g.title}") { openSource(g.sourceUrl) },
-                ui.iconButton("del:${g.id}", GridButton.Glyph.DELETE, "Delete ${g.title}") { cache.delete(g.id); render() }.also { it.confirmWord = "DELETE?" },
+                ui.iconButton("del:${g.id}", GridButton.Glyph.DELETE, "Delete ${g.title}") { askDelete(g.id, g.title) },
             )
         }
 
@@ -178,9 +180,18 @@ class MainActivity : Activity() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (confirm.isOpen && LauncherUi.isBack(event)) { confirm.back(event.eventTime); return true }
         if (boulder.onPushKey(event)) return true
         if (LauncherUi.isBack(event)) return true // nothing above the start screen
         return super.onKeyUp(keyCode, event)
+    }
+
+    /** The ✕ on a downloaded game: asks first, because the game's notebook goes with it (it lives in the game's folder). */
+    private fun askDelete(id: String, title: String) {
+        val from = currentFocus
+        confirm.show("DELETE ${title.uppercase()}?",
+            "Your notebook for this game is deleted with it and cannot come back. Your progress stays, and you can download the game again.",
+            ui.scroll, from) { cache.delete(id); render() }
     }
 
     private fun play(id: String) = startActivity(Intent(this, PlayActivity::class.java).putExtra(PlayActivity.EXTRA_ID, id))

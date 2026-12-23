@@ -21,6 +21,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":twinport-notebook"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013") // android.jar org.json is a stub in JVM tests
 }

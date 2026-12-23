@@ -1,0 +1,93 @@
+package io.github.twinportgames.notebook
+
+/** A rectangle in whatever unit the port lays its notebook out in (canvas pixels, view pixels). */
+data class Zone(val x: Int, val y: Int, val w: Int, val h: Int) {
+    fun contains(px: Int, py: Int) = px in x until x + w && py in y until y + h
+    val centerX get() = x + w / 2
+    val centerY get() = y + h / 2
+    fun overlaps(o: Zone) = x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h
+}
+
+/**
+ * The rule behind a companion notebook's "DELETE THIS PAGE?" box. Touch only (ADR 0015).
+ *
+ * NO is the default and a tap outside the box is NO. For [deadMs] after the box opens every tap is ignored, so the second
+ * tap of a double tap on DELETE PAGE neither deletes nor dismisses the question. Times are the touch events' own
+ * (`MotionEvent.eventTime`, uptime milliseconds), so a tap that waited in the queue is judged by when it happened.
+ *
+ * The box never draws itself: each port draws [QUESTION], [YES] and [NO] with its own font and shades (ADR 0012), NO
+ * filled. A port whose YES and NO are its own buttons calls [tap] with a [Tap]; a port that draws on a canvas gives a
+ * [Layout] and calls [tap] with the position. Android-free.
+ */
+class DeleteConfirm(val deadMs: Long = DEAD_MS) {
+    /** What was tapped: the YES button, the NO button, or anywhere outside the box. */
+    enum class Tap { YES, NO, OUTSIDE }
+    /** NONE: nothing happens and the box stays as it was. DELETE: delete the page. CANCEL: keep it. The last two close the box. */
+    enum class Answer { NONE, DELETE, CANCEL }
+
+    /** Where a port draws the box and its two buttons. Check it against the rules with [problems] in a test. */
+    class Layout(val box: Zone, val yes: Zone, val no: Zone) {
+        /** What a tap at ([x], [y]) is on. Null for the blank part of the box, which answers nothing. */
+        fun at(x: Int, y: Int): Tap? = when {
+            yes.contains(x, y) -> Tap.YES
+            no.contains(x, y) -> Tap.NO
+            box.contains(x, y) -> null
+            else -> Tap.OUTSIDE
+        }
+
+        /**
+         * What is wrong with this layout, given the zone of the DELETE PAGE control that opens the box. Empty when it follows
+         * the rules: both buttons inside the box and apart, NO in line with the DELETE PAGE tap (same column or row, so a
+         * repeated tap heads for NO), YES farther from it than NO.
+         */
+        fun problems(deleteTap: Zone): List<String> = buildList {
+            for ((name, z) in listOf(YES to yes, NO to no))
+                if (z.x < box.x || z.y < box.y || z.x + z.w > box.x + box.w || z.y + z.h > box.y + box.h) add("$name is not inside the box")
+            if (yes.overlaps(no)) add("YES and NO overlap")
+            else {
+                val gap = maxOf(maxOf(no.x - (yes.x + yes.w), yes.x - (no.x + no.w)), maxOf(no.y - (yes.y + yes.h), yes.y - (no.y + no.h)))
+                val need = minOf(minOf(yes.w, no.w), maxOf(yes.h, no.h) * 2) / 2
+                if (gap < need) add("YES is not far enough from NO (gap $gap, need $need)")
+            }
+            val inColumn = deleteTap.centerX in no.x until no.x + no.w
+            val inRow = deleteTap.centerY in no.y until no.y + no.h
+            if (!inColumn && !inRow) add("NO is not in line with the DELETE PAGE tap")
+            fun dist(z: Zone) = Math.abs(z.centerX - deleteTap.centerX) + Math.abs(z.centerY - deleteTap.centerY)
+            if (dist(yes) <= dist(no)) add("YES is as near to the DELETE PAGE tap as NO")
+        }
+    }
+
+    private var openedAt = 0L
+    var isOpen = false
+        private set
+
+    /** Opens the box at event time [at]; the dead time starts here. */
+    fun open(at: Long) { isOpen = true; openedAt = at }
+
+    /** Closed without an answer (the notebook closed, the page changed): nothing is deleted. */
+    fun dismiss() { isOpen = false }
+
+    /** A tap on [t] at event time [at]. NONE while closed or inside the dead time; otherwise the box closes. */
+    fun tap(t: Tap, at: Long): Answer {
+        if (!isOpen || at - openedAt < deadMs) return Answer.NONE
+        isOpen = false
+        return if (t == Tap.YES) Answer.DELETE else Answer.CANCEL
+    }
+
+    /** A tap at ([x], [y]) on a box drawn at [layout], at event time [at]. */
+    fun tap(x: Int, y: Int, layout: Layout, at: Long): Answer = layout.at(x, y)?.let { tap(it, at) } ?: Answer.NONE
+
+    companion object {
+        const val DEAD_MS = 300L
+        /** The wording is the same in every port; the font and shades are the port's. */
+        const val QUESTION = "DELETE THIS PAGE?"
+        const val YES = "YES"
+        const val NO = "NO"
+        const val UNDO = "UNDO"
+        const val DELETED = "PAGE DELETED"
+        const val RESTORED = "PAGE RESTORED"
+
+        /** The layout for the 256-wide native companion canvas with the page drawn at [pageY] (Void Stranger's sheet). */
+        fun canvasLayout(pageY: Int) = Layout(Zone(40, pageY + 34, 176, 60), yes = Zone(54, pageY + 67, 56, 18), no = Zone(138, pageY + 67, 64, 18))
+    }
+}
