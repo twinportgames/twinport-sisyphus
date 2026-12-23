@@ -34,7 +34,9 @@ import kotlin.math.roundToInt
  * The paged notebook, in two modes (ADR 0012 style: the game's palette and pixel look).
  *
  * Browse (default): a large preview of the current page, flip arrows, "+" and the page indicator.
- * Tap the preview to edit, swipe it to flip, long-press it for delete and move.
+ * Tap the preview to edit, swipe it to flip, long-press it for delete and move. DELETE PAGE asks first (NO is the default,
+ * a tap outside is NO, YES waits 0.3 s: [DeleteConfirm]); UNDO in the page row brings the page back until the notebook
+ * changes in another way or closes.
  * Edit: a full-screen layer over the companion screen with Write, Screenshot, Draw, Undo and Done.
  *
  * Touch only (ADR 0015): flip with the arrows or a swipe. The controller never reaches the notebook.
@@ -64,13 +66,19 @@ class NotebookView(
     private var snap: Bitmap? = null
     private var inkBase: Bitmap? = null
     private var status: String? = null
-    private var deleteArmed = false
+    private val confirm = DeleteConfirm()
     private var closed = false
 
     private val buttons = mutableListOf<PixelButton>()
     private val pageLabel: TextView
     private val preview: PageCanvas
     private val pageMenu: LinearLayout
+    private val deleteButton: PixelButton
+    private val undoDelete: PixelButton
+    private val confirmLayer: FrameLayout
+    private val confirmBox: LinearLayout
+    private val confirmTitle: TextView
+    private val confirmNo: PixelButton
     private val swatches = mutableListOf<SwatchStrip>()
     private val drawTool: PixelButton
     private val writeTool: PixelButton
@@ -94,7 +102,6 @@ class NotebookView(
 
     private val saveRun = Runnable { save() }
     private val clearStatus = Runnable { status = null; refreshHeader() }
-    private val disarm = Runnable { deleteArmed = false; buttons.forEach { it.invalidate() } }
 
     private fun button(label: () -> String, size: Float = 22f, filled: Boolean = false, tap: () -> Unit) =
         PixelButton(context, label, tap).also { it.filled = filled; it.textSizePx = size * d; it.applyStyle(style); buttons += it }
@@ -118,11 +125,12 @@ class NotebookView(
             PixelFont.style(this, PixelFont.unit(context, 1.6f), 1); gravity = Gravity.CENTER
             setTextColor(Paper.INK_SOFT)
         }
-        browse.addView(row(76, prev, pageLabel, next, add, weights = floatArrayOf(1.1f, 2.2f, 1.1f, 1.1f)))
+        undoDelete = button({ "UNDO" }, 20f) { restorePage() }.also { it.visibility = GONE }
+        browse.addView(row(76, prev, pageLabel, next, undoDelete, add, weights = floatArrayOf(1.1f, 2.2f, 1.1f, 1.1f, 1.1f)))
         addView(browse, LayoutParams(-1, if (canvasHeightPx != null) -2 else -1))
 
         // Page menu (long-press on the preview): delete and move.
-        val del = button({ if (deleteArmed) "SURE?" else "DELETE PAGE" }, 20f) { deletePage() }
+        val del = button({ "DELETE PAGE" }, 20f) { openConfirm() }.also { deleteButton = it }
         val left = button({ "MOVE EARLIER" }, 20f) { movePage(-1) }
         val right = button({ "MOVE LATER" }, 20f) { movePage(1) }
         val close = button({ "CLOSE" }, 20f, true) { hidePageMenu() }
@@ -133,6 +141,27 @@ class NotebookView(
             isClickable = true
         }
         addView(pageMenu, LayoutParams((300 * d).toInt(), -2, Gravity.CENTER))
+
+        // Delete confirm, over the page so the page in question stays in view. NO (filled, the default) lands where the
+        // DELETE PAGE tap was; YES is plain and far to the left; a tap anywhere outside the box is NO.
+        val yes = button({ "YES" }, 20f) { answer(DeleteConfirm.Tap.YES) }
+        confirmNo = button({ "NO" }, 20f, true) { answer(DeleteConfirm.Tap.NO) }
+        confirmTitle = TextView(context).apply {
+            PixelFont.style(this, PixelFont.unit(context, 1.6f), 1); gravity = Gravity.CENTER; text = "DELETE THIS PAGE?"
+        }
+        confirmBox = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL; isClickable = true
+            val m = (8 * d).toInt(); setPadding(m, m, m, m)
+            addView(confirmTitle, LinearLayout.LayoutParams(-1, -2))
+            addView(row(76, yes, View(context), confirmNo, View(context), weights = floatArrayOf(1f, 0.5f, 1f, 0.5f)))
+        }
+        confirmLayer = object : FrameLayout(context) {
+            override fun onTouchEvent(e: MotionEvent): Boolean {
+                if (e.actionMasked == MotionEvent.ACTION_UP) answer(DeleteConfirm.Tap.OUTSIDE, e.eventTime)
+                return true
+            }
+        }.apply { visibility = GONE; addView(confirmBox, LayoutParams(-1, -2, Gravity.TOP)) }
+        addView(confirmLayer, LayoutParams(-1, -1))
 
         // Editor toolbar buttons are created now so they can be restyled with the rest.
         writeTool = button({ "WRITE" }) { setTool(Tool.TEXT) }
@@ -170,6 +199,8 @@ class NotebookView(
         colorIdx = colorIdx.coerceIn(0, palette.size - 1)
         buttons.forEach { it.applyStyle(s) }
         pageMenu.setBackgroundColor(s.bg)
+        confirmBox.background = GradientDrawable().apply { setColor(s.bg); setStroke(max(2, s.unit / 2), s.fg) }
+        confirmTitle.setTextColor(s.fg)
         edit?.let { styleEdit(it) }
         editorRoot?.setBackgroundColor(s.bg)
         popover?.setBackgroundColor(s.bg)
@@ -196,20 +227,45 @@ class NotebookView(
         loadLayers(); rebuildAll(); changed()
     }
 
-    private fun deletePage() {
+    private fun openConfirm() {
         if (notebook.current == null) return
-        if (!deleteArmed) { deleteArmed = true; buttons.forEach { it.invalidate() }; handler.removeCallbacks(disarm); handler.postDelayed(disarm, 3000); return }
-        handler.removeCallbacks(disarm); deleteArmed = false
-        notebook.deleteCurrent()
-        loadLayers(); rebuildAll(); changed()
+        confirm.open(android.os.SystemClock.uptimeMillis())
+        // Line NO up with the DELETE PAGE button the finger is on: its row sits over that spot, YES well to the left.
+        val delAt = IntArray(2).also { deleteButton.getLocationInWindow(it) }
+        confirmLayer.visibility = VISIBLE
+        confirmBox.post {
+            val noAt = IntArray(2).also { confirmNo.getLocationInWindow(it) }
+            val want = delAt[1] + deleteButton.height / 2 - (noAt[1] - confirmBox.translationY.toInt() + confirmNo.height / 2)
+            confirmBox.translationY = want.toFloat().coerceIn(0f, (height - confirmBox.height).coerceAtLeast(0).toFloat())
+        }
         hidePageMenu()
+    }
+
+    private fun answer(t: DeleteConfirm.Tap, at: Long = android.os.SystemClock.uptimeMillis()) {
+        when (confirm.tap(t, at)) {
+            DeleteConfirm.Answer.NONE -> return
+            DeleteConfirm.Answer.CANCEL -> confirmLayer.visibility = GONE
+            DeleteConfirm.Answer.DELETE -> { confirmLayer.visibility = GONE; deletePage() }
+        }
+    }
+
+    private fun deletePage() {
+        if (notebook.deleteCurrent() == null) return
+        loadLayers(); rebuildAll(); changed()
+        flash("PAGE DELETED")
+    }
+
+    private fun restorePage() {
+        if (!notebook.restoreDeleted()) return
+        loadLayers(); rebuildAll(); changed()
+        flash("PAGE RESTORED")
     }
 
     private fun movePage(delta: Int) { if (notebook.moveCurrent(delta)) changed() }
 
     private fun showPageMenu() { if (notebook.current != null) pageMenu.visibility = VISIBLE }
 
-    private fun hidePageMenu() { pageMenu.visibility = GONE; deleteArmed = false; buttons.forEach { it.invalidate() } }
+    private fun hidePageMenu() { pageMenu.visibility = GONE; buttons.forEach { it.invalidate() } }
 
     fun flip(delta: Int) {
         commitEdit()
@@ -352,6 +408,7 @@ class NotebookView(
 
     private fun changed() {
         preview.invalidate(); editorCanvas?.invalidate(); refreshHeader()
+        undoDelete.visibility = if (notebook.lastDeleted != null) VISIBLE else GONE
         handler.removeCallbacks(saveRun); handler.postDelayed(saveRun, 600)
     }
 
@@ -413,6 +470,8 @@ class NotebookView(
     /** Flushes pending writes and stops the writer. Call from onDestroy. */
     fun close() {
         if (closed) return
+        confirm.dismiss()
+        notebook.forgetDeleted() // R4: UNDO does not outlive the game; the held page's layers go with this last save
         save()
         closed = true
         syncTextTool()

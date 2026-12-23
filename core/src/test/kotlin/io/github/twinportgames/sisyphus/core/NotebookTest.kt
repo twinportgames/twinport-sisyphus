@@ -215,3 +215,71 @@ class NotebookPaletteTest {
         assertEquals(400f, tall[2], 0.01f); assertEquals(300f, tall[3], 0.01f); assertEquals(350f, tall[1], 0.01f)
     }
 }
+
+/** Delete with UNDO (user, 23 Dec: every notepad gets Void Stranger's confirm; R4). */
+class NotebookUndoDeleteTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private fun book(): Notebook { var n = 0; return Notebook({ "p${n++}" }, { 1000L }) }
+
+    @Test fun undoPutsThePageBackInItsSlotWithItsInk() {
+        val b = book()
+        b.addPage(null); b.addPage(null); b.addPage(null); b.flip(-1)       // p0 p1 p2, showing p1
+        b.current!!.addStroke(Stroke(1, 1, false, listOf(0.1f, 0.2f, 0.3f, 0.4f)))
+        b.deleteCurrent()
+        assertEquals(listOf("p0", "p2"), b.pages.map { it.id }); assertEquals("p2", b.current!!.id)
+        assertTrue(b.restoreDeleted())
+        assertEquals(listOf("p0", "p1", "p2"), b.pages.map { it.id }); assertEquals("p1", b.current!!.id)
+        assertEquals(1, b.current!!.strokes.size)
+        assertFalse(b.restoreDeleted())
+    }
+
+    @Test fun deletingTheLastPageThenUndoBringsItBackLast() {
+        val b = book()
+        b.addPage(null); b.addPage(null)
+        b.deleteCurrent(); assertEquals("p0", b.current!!.id)
+        b.restoreDeleted(); assertEquals(listOf("p0", "p1"), b.pages.map { it.id }); assertEquals("p1", b.current!!.id)
+    }
+
+    @Test fun anotherChangeEndsTheUndo() {
+        val b = book()
+        b.addPage(null); b.addPage(null); b.deleteCurrent()
+        b.addPage(null); assertNull(b.lastDeleted)
+        b.deleteCurrent(); b.addPage(null); b.flip(-1); b.deleteCurrent()
+        assertTrue(b.lastDeleted != null)
+        b.addPage(null); b.flip(-1); b.moveCurrent(1); assertNull(b.lastDeleted)
+    }
+
+    @Test fun theHeldPagesLayersSurviveASaveAndGoOnceForgotten() {
+        val dir = tmp.newFolder()
+        val b = book()
+        val p = b.addPage(null); p.hasSnapshot = true; File(dir, p.snapshotFile).writeText("png")
+        b.addPage(null)
+        b.flip(-1); b.deleteCurrent()
+        NotebookStore.write(dir, b.toJson().toString(), b.referencedFiles())
+        assertTrue("kept while UNDO can bring it back", File(dir, p.snapshotFile).isFile)
+        b.restoreDeleted(); assertTrue(b.current!!.hasSnapshot)
+        b.deleteCurrent(); b.forgetDeleted()                                // the notebook closes
+        NotebookStore.write(dir, b.toJson().toString(), b.referencedFiles())
+        assertFalse("gone once UNDO is gone", File(dir, p.snapshotFile).isFile)
+    }
+}
+
+class DeleteConfirmTest {
+    @Test fun noIsTheDefaultAndOutsideIsNo() {
+        val c = DeleteConfirm()
+        c.open(1000); assertEquals(DeleteConfirm.Answer.CANCEL, c.tap(DeleteConfirm.Tap.OUTSIDE, 2000)); assertFalse(c.isOpen)
+        c.open(1000); assertEquals(DeleteConfirm.Answer.CANCEL, c.tap(DeleteConfirm.Tap.NO, 1001))
+    }
+
+    @Test fun aDoubleTapOnDeleteCancels() {
+        val c = DeleteConfirm(); c.open(1000)
+        assertEquals(DeleteConfirm.Answer.CANCEL, c.tap(DeleteConfirm.Tap.OUTSIDE, 1120))
+    }
+
+    @Test fun yesCountsOnlyAfterTheDeadTime() {
+        val c = DeleteConfirm(); c.open(1000)
+        assertEquals(DeleteConfirm.Answer.NONE, c.tap(DeleteConfirm.Tap.YES, 1299)); assertTrue(c.isOpen)
+        assertEquals(DeleteConfirm.Answer.DELETE, c.tap(DeleteConfirm.Tap.YES, 1300)); assertFalse(c.isOpen)
+        assertEquals(DeleteConfirm.Answer.NONE, c.tap(DeleteConfirm.Tap.YES, 1400))
+    }
+}
