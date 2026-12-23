@@ -59,6 +59,8 @@ class NotebookView(
     private var colorIdx = 0
     private var sizeIdx = 1
     private var tool = Tool.PEN
+    /** Told to [NotebookHooks.onTextTool]: the page editor is open with WRITE selected (see [syncTextTool]). */
+    private var textToolArmed = false
     private var snap: Bitmap? = null
     private var inkBase: Bitmap? = null
     private var status: String? = null
@@ -253,6 +255,7 @@ class NotebookView(
         editorOpen = true
         editorCanvas?.rebuild()
         refreshTools()
+        syncTextTool()
     }
 
     private fun exitEdit() {
@@ -260,6 +263,7 @@ class NotebookView(
         popover?.visibility = GONE
         (editorRoot?.parent as? ViewGroup)?.removeView(editorRoot)
         editorOpen = false
+        syncTextTool()
         preview.rebuild()
         changed()
     }
@@ -317,6 +321,16 @@ class NotebookView(
         if (t != Tool.TEXT) eraserOn = t == Tool.ERASE
         if (t == Tool.TEXT) popover?.visibility = GONE else if (t == Tool.PEN || t == Tool.ERASE) popover?.visibility = VISIBLE
         refreshTools()
+        syncTextTool()
+    }
+
+    /**
+     * WRITE selected in an open editor arms the companion window (companion-focus armTextEntry), so the first tap on the page
+     * moves display focus here and the keyboard comes up at once. Without it the keyboard needed a second tap (Duo, 23 Dec).
+     */
+    private fun syncTextTool() {
+        val armed = editorOpen && tool == Tool.TEXT && !closed
+        if (armed != textToolArmed) { textToolArmed = armed; hooks.onTextTool(armed) }
     }
 
     private fun refreshTools() {
@@ -401,6 +415,7 @@ class NotebookView(
         if (closed) return
         save()
         closed = true
+        syncTextTool()
         handler.removeCallbacksAndMessages(null)
         (editorRoot?.parent as? ViewGroup)?.removeView(editorRoot)
         io.shutdown()

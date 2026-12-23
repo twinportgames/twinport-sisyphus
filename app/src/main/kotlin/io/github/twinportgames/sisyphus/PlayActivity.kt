@@ -80,6 +80,8 @@ class PlayActivity : Activity() {
             cover?.presentation?.setTextEntry(active, editor)
             if (active) releaseHeldKeys() // the companion window is about to take focus, so no key-up would arrive
         }
+        // Armed, the companion window is focusable, so the first tap on the page brings the keyboard up (companion-focus 6f11f50).
+        override fun setTextToolArmed(armed: Boolean) { cover?.presentation?.armTextEntry(armed) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

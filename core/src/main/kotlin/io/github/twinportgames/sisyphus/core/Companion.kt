@@ -45,6 +45,8 @@ interface CompanionHost {
     fun captureTopScreen(onResult: (Bitmap?) -> Unit) { onResult(null) }
     /** A notebook text note is being typed in [editor]. The companion window may take focus only for that. */
     fun setTextEditing(active: Boolean, editor: android.view.View? = null) {}
+    /** The notebook's text tool is ready (true) or put away (false), before any note is typed. */
+    fun setTextToolArmed(armed: Boolean) {}
 }
 
 /**

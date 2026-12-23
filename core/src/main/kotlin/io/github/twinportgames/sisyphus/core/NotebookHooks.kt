@@ -22,6 +22,9 @@ interface NotebookHooks {
 
     /** A text note is being typed (true) or finished (false). The app may let its companion window take focus for the keyboard, and only meanwhile. */
     fun onTextEditing(active: Boolean, editor: android.view.View? = null) {}
+
+    /** The text tool is ready in the open page editor (true) or not any more (false): a note may start at the next tap. */
+    fun onTextTool(armed: Boolean) {}
 }
 
 /** Ink and text colours drawn from the game's own palette (ADR 0012). Pure integer maths, so it runs in JUnit. */
