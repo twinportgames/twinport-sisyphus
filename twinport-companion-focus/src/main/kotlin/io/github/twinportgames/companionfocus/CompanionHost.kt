@@ -21,11 +21,14 @@ import android.view.WindowManager
  * that activity. Every activity of a port (launcher, browser, game) has one; see the README for the calls to forward.
  *
  * Cover: the companion is up from onStart to onStop and is dismissed when the activity finishes, so nothing of ours is left on
- * the second display after Home. Between two of our activities the incoming one takes the cover over without a gap.
+ * the second display after Home. Between two of our activities the incoming one takes the cover over without a gap: the
+ * outgoing window stays underneath until the incoming one has drawn its first frame (at most 500 ms, see [CoverOwners]). The
+ * focus guard's re-show replaces the activity's own window the same way.
  *
  * Focus guard: only while resumed. When the activity stops being the top resumed one (another display took the controller),
- * it brings its own task to the front again, which moves display focus back. It never acts after onPause, and not while the
- * companion takes text.
+ * it brings its own task to the front again, which moves display focus back. It never acts after onPause, and it stands down
+ * (no reclaim, no reshow) while the companion holds the focus for text; when that ends it takes the controller back once and
+ * leaves the cover window as it is.
  *
  * [content] builds the companion's view for a new window (use the presentation's context). [onChanged] reports whether the
  * companion window is up, so the activity can switch between dual-screen and single-screen (drawer) mode.
@@ -56,7 +59,8 @@ class CompanionHost(
     }
 
     private val handler = Handler(Looper.getMainLooper())
-    private val dm = activity.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+    // Lazy: system services are unavailable before Activity.onCreate, and hosts are often field initializers.
+    private val dm by lazy { activity.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager }
     private val held = HeldKeys()
     private val reshowLimit = RateLimit(5, 10_000)
     private val reclaimLimit = RateLimit(4, 10_000)
@@ -69,7 +73,7 @@ class CompanionHost(
     var presentation: CompanionPresentation? = null
         private set
 
-    private val lifecycle = CoverLifecycle(object : CoverLifecycle.Cover {
+    private val lifecycle: CoverLifecycle = CoverLifecycle(object : CoverLifecycle.Cover {
         override fun show(): Boolean {
             val display = companionDisplay() ?: return false
             val p = CompanionPresentation(activity, display)
@@ -77,12 +81,14 @@ class CompanionHost(
                 p.onTouch = { kickGuard("companion touch") }
                 p.onTouchEvent = { e -> onCompanionTouch?.invoke(e) } // read at call time: set, replaced or cleared after show() still works
                 p.onForwarded = { kickGuard("key on companion") }
-                p.onTextEntryChanged = { on -> if (on) handler.removeCallbacks(guard) else kickGuard("text entry off", force = true) }
+                p.onTextEntryChanged = { held -> if (held) handler.removeCallbacks(guard) else kickGuard("text entry off", force = true) }
                 p.setFocusLock(effectiveLock())
                 p.setContentView(content(p))
                 p.setOnDismissListener { if (presentation === p) { presentation = null; coverLost("dismissed by the system") } }
                 p.show()
                 presentation = p
+                // show() only adds the window; its first frame comes later. An outgoing activity's cover waits for this.
+                p.window?.decorView?.viewTreeObserver?.registerFrameCommitCallback { if (presentation === p) lifecycle.onFirstFrame() }
                 log("companion shown on display ${display.displayId}")
                 true
             } catch (e: WindowManager.InvalidDisplayException) {
@@ -98,6 +104,18 @@ class CompanionHost(
             try { p.dismiss() } catch (e: IllegalArgumentException) { /* its display is already gone */ }
             log("companion dismissed")
         }
+
+        override fun retire(): () -> Unit {
+            val p = presentation ?: return {}
+            presentation = null
+            p.setOnDismissListener(null) // from here on it is only the picture underneath; the new window reports losses
+            return {
+                try { p.dismiss() } catch (e: IllegalArgumentException) { /* its display is already gone */ }
+                log("companion dismissed (replaced)")
+            }
+        }
+
+        override fun yielded() = report()
     })
 
     private val displayListener = object : DisplayManager.DisplayListener {
@@ -138,7 +156,7 @@ class CompanionHost(
 
     /** Call from onDestroy, and right after finish() if the cover should go at once. */
     fun onFinish() {
-        lifecycle.onFinish()
+        lifecycle.onFinish(destroyed = activity.isDestroyed)
         stopListening()
         handler.removeCallbacksAndMessages(null)
     }
@@ -244,7 +262,7 @@ class CompanionHost(
     }
 
     private fun runGuard() {
-        val textEntry = presentation?.textEntry == true
+        val textEntry = presentation?.holdsFocus == true // a text tool is selected or a note is typed: the companion keeps the focus
         val force = forceOnce; forceOnce = false
         if (!lifecycle.guardActive || !FocusPolicy.shouldReclaim(lifecycle.resumed, topResumed && !force, activity.isFinishing, textEntry, effectiveLock())) return
         if (!reclaimLimit.allow(SystemClock.uptimeMillis())) { log("focus reclaim skipped: too many in 10 s"); return }
@@ -252,8 +270,10 @@ class CompanionHost(
         val how = try {
             (activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).moveTaskToFront(activity.taskId, 0)
             "moveTaskToFront"
-        } catch (e: SecurityException) {
-            // No REORDER_TASKS (manifest not merged): start ourselves again on our own display instead.
+        } catch (e: RuntimeException) {
+            // SecurityException: no REORDER_TASKS (manifest not merged). Anything else: the system's background-launch check, which
+            // on Android 16 throws its own NullPointerException back at us when it blocks the call (ZeroRanger, Duo, 2026-12-23:
+            // a crash while Recents was coming up). Start ourselves again on our own display instead.
             try {
                 val opts = ActivityOptions.makeBasic().setLaunchDisplayId(activity.display?.displayId ?: Display.DEFAULT_DISPLAY)
                 activity.startActivity(Intent(activity, activity.javaClass).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP), opts.toBundle())
@@ -263,7 +283,8 @@ class CompanionHost(
         activity.window?.decorView?.requestFocus()
         log("focus reclaimed ($how)")
         // Whatever was started over our companion (an app from the lower screen's launcher) is above it now: come back on top.
-        if (lifecycle.shown && reshowLimit.allow(SystemClock.uptimeMillis())) { lifecycle.reshow(); report() }
+        // Not after text entry: nothing is above the cover then, and a new window would rebuild the companion's view.
+        if (FocusPolicy.reshowAfterReclaim(afterTextEntry = force, coverShown = lifecycle.shown) && reshowLimit.allow(SystemClock.uptimeMillis())) { lifecycle.reshow(); report() }
         handler.postDelayed(guard, GUARD_RECHECK_MS) // once more, in case the first call did not take; the rate limit ends it
     }
 
@@ -292,5 +313,15 @@ class CompanionHost(
             MotionEvent.AXIS_X, MotionEvent.AXIS_Y, MotionEvent.AXIS_Z, MotionEvent.AXIS_RZ, MotionEvent.AXIS_HAT_X, MotionEvent.AXIS_HAT_Y,
             MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_BRAKE, MotionEvent.AXIS_GAS,
         )
+    }
+}
+
+/** The handoff timer of [CoverOwners.process]: its own main-thread handler, since a host clears its handler at onStop. */
+internal object MainThreadCoverTimer : CoverTimer {
+    private val handler by lazy { Handler(Looper.getMainLooper()) }
+    override fun schedule(delayMs: Long, task: () -> Unit): () -> Unit {
+        val r = Runnable { task() }
+        handler.postDelayed(r, delayMs)
+        return { handler.removeCallbacks(r) }
     }
 }
