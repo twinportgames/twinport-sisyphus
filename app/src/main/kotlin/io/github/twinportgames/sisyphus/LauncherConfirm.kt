@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.drawable.GradientDrawable
 import android.os.SystemClock
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -11,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.twinportgames.notebook.DeleteConfirm
+import io.github.twinportgames.sisyphus.core.Pads
 import io.github.twinportgames.sisyphus.core.PixelFont
 
 /**
@@ -26,6 +28,11 @@ class LauncherConfirm(private val activity: Activity) {
     private var behind: ViewGroup? = null
     private var onYes: (() -> Unit)? = null
     private var returnTo: View? = null
+    private var yesButton: GridButton? = null
+    private var noButton: GridButton? = null
+    /** Keys whose down came while the box was open; an up without one (the A that opened the box) answers nothing. */
+    private val downs = mutableSetOf<Int>()
+    private val repeated = mutableSetOf<Int>()
 
     val isOpen get() = layer != null
 
@@ -47,6 +54,7 @@ class LauncherConfirm(private val activity: Activity) {
         for (b in listOf(yes, no)) { b.isFocusableInTouchMode = false; b.ruleLeft = true }
         // NO is the default: drawn filled, and where focus lands on the first pad press (touch mode keeps no focus).
         no.current = true; no.isFocusedByDefault = true
+        yesButton = yes; noButton = no; downs.clear(); repeated.clear()
         yes.nextFocusRightId = View.generateViewId().also { no.id = it }
         no.nextFocusLeftId = View.generateViewId().also { yes.id = it }
 
@@ -79,11 +87,40 @@ class LauncherConfirm(private val activity: Activity) {
         no.requestFocus()
     }
 
-    /** B (or Back) while the box is up: NO. */
-    fun back(at: Long) = answer(DeleteConfirm.Tap.NO, at)
+    /**
+     * Every key while the box is up comes here (MainActivity.dispatchKeyEvent), so nothing behind it moves. The shared rule
+     * judges each by its own event time: left/right move between YES and NO, A answers the focused one, B or Back is NO;
+     * key repeats and anything inside the dead time do nothing, so holding or mashing A never says YES.
+     */
+    fun key(e: KeyEvent): Boolean {
+        val k = e.keyCode
+        if (e.action == KeyEvent.ACTION_DOWN) {
+            if (e.repeatCount == 0) downs += k else repeated += k
+            val to = when (k) { KeyEvent.KEYCODE_DPAD_LEFT -> DeleteConfirm.Tap.YES; KeyEvent.KEYCODE_DPAD_RIGHT -> DeleteConfirm.Tap.NO; else -> null }
+            if (to != null && rule.move(to, e.eventTime, e.repeatCount)) showFocus()
+            return true
+        }
+        if (e.action != KeyEvent.ACTION_UP) return true
+        val mine = downs.remove(k) && !repeated.remove(k)
+        if (!mine) return true
+        val back = Pads.isBack(e) || k == KeyEvent.KEYCODE_BACK
+        val accept = !back && (Pads.isAccept(e) || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_CENTER)
+        val a = when { back -> rule.back(e.eventTime); accept -> rule.press(e.eventTime); else -> DeleteConfirm.Answer.NONE }
+        settle(a)
+        return true
+    }
 
-    private fun answer(t: DeleteConfirm.Tap, at: Long = SystemClock.uptimeMillis()) {
-        when (rule.tap(t, at)) {
+    private fun showFocus() {
+        val yes = yesButton ?: return; val no = noButton ?: return
+        val onYes = rule.focus == DeleteConfirm.Tap.YES
+        yes.current = onYes; no.current = !onYes
+        (if (onYes) yes else no).requestFocus()
+    }
+
+    private fun answer(t: DeleteConfirm.Tap, at: Long = SystemClock.uptimeMillis()) = settle(rule.tap(t, at))
+
+    private fun settle(a: DeleteConfirm.Answer) {
+        when (a) {
             DeleteConfirm.Answer.NONE -> {}
             DeleteConfirm.Answer.CANCEL -> { val r = returnTo; close(); r?.requestFocus() }
             DeleteConfirm.Answer.DELETE -> { val go = onYes; close(); go?.invoke() }
@@ -93,7 +130,7 @@ class LauncherConfirm(private val activity: Activity) {
     fun close() {
         rule.dismiss()
         layer?.let { (it.parent as? ViewGroup)?.removeView(it) }
-        layer = null; onYes = null; returnTo = null
+        layer = null; onYes = null; returnTo = null; yesButton = null; noButton = null
         behind?.let { it.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS; it.isFocusable = true }
         behind = null
     }

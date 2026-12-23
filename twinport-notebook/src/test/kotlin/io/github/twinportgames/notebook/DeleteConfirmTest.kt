@@ -106,6 +106,95 @@ class DeleteConfirmTest {
         assertTrue(close.problems(deleteTap).any { "far" in it })
     }
 
+    // ---- the pad, for a launcher (ADR 0014); the companion stays touch-only (ADR 0015) ----
+
+    @Test fun theFocusStartsOnNoSoAPressAloneKeepsTheData() {
+        val c = open()
+        assertEquals(Tap.NO, c.focus)
+        assertEquals(Answer.CANCEL, c.press(10_300)); assertFalse(c.isOpen)
+    }
+
+    /** The old launchers removed the game data on a second press of the same button. Now any number of presses never does. */
+    @Test fun pressingAgainAndAgainNeverDeletes() {
+        val c = DeleteConfirm()
+        var at = 10_000L
+        repeat(20) {
+            if (!c.isOpen) c.open(at) else assertTrue(c.press(at) != Answer.DELETE)
+            at += 80
+        }
+    }
+
+    @Test fun yesNeedsAMoveAndThenAPress() {
+        val c = open()
+        assertTrue(c.move(Tap.YES, 10_400)); assertEquals(Tap.YES, c.focus); assertTrue(c.isOpen)
+        assertEquals(Answer.DELETE, c.press(10_500)); assertFalse(c.isOpen)
+        val d = open()
+        d.move(Tap.YES, 10_400); d.move(Tap.NO, 10_500)
+        assertEquals(Answer.CANCEL, d.press(10_600))
+    }
+
+    @Test fun pressesAndMovesInTheDeadTimeAreIgnored() {
+        val c = open()
+        assertFalse(c.move(Tap.YES, 10_299)); assertEquals(Tap.NO, c.focus)
+        assertEquals(Answer.NONE, c.press(10_299)); assertEquals(Answer.NONE, c.back(10_299)); assertTrue(c.isOpen)
+        assertTrue(c.move(Tap.YES, 10_300))
+    }
+
+    /** A held D-pad or a held A repeats; a repeat is not a deliberate move or press. */
+    @Test fun keyRepeatsAreIgnored() {
+        val c = open()
+        assertFalse(c.move(Tap.YES, 11_000, repeat = 3)); assertEquals(Tap.NO, c.focus)
+        c.move(Tap.YES, 11_100)
+        assertEquals(Answer.NONE, c.press(11_200, repeat = 1)); assertTrue(c.isOpen)
+        assertEquals(Answer.NONE, c.back(11_200, repeat = 1)); assertTrue(c.isOpen)
+    }
+
+    @Test fun bOrBackIsNoWhereverTheFocusIs() {
+        val c = open(); c.move(Tap.YES, 10_400)
+        assertEquals(Answer.CANCEL, c.back(10_500)); assertFalse(c.isOpen)
+        assertEquals(Answer.NONE, c.back(10_600))
+    }
+
+    @Test fun onlyYesAndNoTakeTheFocus() {
+        val c = open()
+        assertFalse(c.move(Tap.OUTSIDE, 11_000)); assertEquals(Tap.NO, c.focus)
+    }
+
+    @Test fun everyOpenPutsTheFocusBackOnNo() {
+        val c = open(); c.move(Tap.YES, 10_400); c.back(10_500); c.open(11_000)
+        assertEquals(Tap.NO, c.focus)
+        val d = open(); d.move(Tap.YES, 10_400); d.dismiss(); d.open(11_000)
+        assertEquals(Tap.NO, d.focus)
+        assertFalse(DeleteConfirm().move(Tap.YES, 5_000))   // closed: no focus to move
+        assertEquals(Answer.NONE, DeleteConfirm().press(5_000))
+    }
+
+    /** A D-pad direction moves the focus to the button that lies that way in the port's layout; any other direction does nothing. */
+    @Test fun aDirectionMovesTowardsTheButtonThatLiesThatWay() {
+        val c = open()                                         // canvas layout: YES left of NO, same row
+        assertFalse(c.move(1, 0, l, 10_400)); assertFalse(c.move(0, 1, l, 10_400)); assertFalse(c.move(0, -1, l, 10_400))
+        assertTrue(c.move(-1, 0, l, 10_400)); assertEquals(Tap.YES, c.focus)
+        assertFalse(c.move(-1, 0, l, 10_500)); assertEquals(Tap.YES, c.focus)
+        assertTrue(c.move(1, 0, l, 10_600)); assertEquals(Tap.NO, c.focus)
+        val stacked = DeleteConfirm.Layout(Zone(0, 0, 100, 100), yes = Zone(10, 10, 80, 20), no = Zone(10, 60, 80, 20))
+        val d = open()
+        assertFalse(d.move(-1, 0, stacked, 10_400)); assertTrue(d.move(0, -1, stacked, 10_400)); assertEquals(Tap.YES, d.focus)
+        assertFalse(open().move(-1, 0, l, 10_299))            // dead time
+        assertFalse(open().move(-1, 0, l, 10_400, repeat = 2))
+    }
+
+    /** Touch and pad answer the same box: a touch on YES deletes without a pad move, as on the companion. */
+    @Test fun touchAndPadShareTheBox() {
+        val c = open(); c.move(Tap.YES, 10_400)
+        assertEquals(Answer.CANCEL, c.tap(Tap.OUTSIDE, 10_500))
+        assertEquals(Answer.DELETE, open().tap(Tap.YES, 10_300))
+    }
+
+    @Test fun launcherWordingIsShared() {
+        assertEquals("REMOVE GAME DATA?", DeleteConfirm.REMOVE_QUESTION)
+        assertEquals("SAVES ARE KEPT", DeleteConfirm.REMOVE_NOTE)
+    }
+
     @Test fun wordingIsShared() {
         assertEquals("DELETE THIS PAGE?", DeleteConfirm.QUESTION)
         assertEquals("YES", DeleteConfirm.YES); assertEquals("NO", DeleteConfirm.NO); assertEquals("UNDO", DeleteConfirm.UNDO)

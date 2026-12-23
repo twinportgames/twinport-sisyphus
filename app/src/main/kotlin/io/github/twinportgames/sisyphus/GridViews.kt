@@ -160,23 +160,16 @@ class GridButton(context: Context, private val label: () -> String, val kind: Ki
     /** ACTION buttons show the diagonal slash when focused; narrow value cells turn it off. */
     var slashOnFocus = true
 
-    /** When set, the first press arms the button (drawn ink, showing this word) and only a second press acts. */
-    var confirmWord: String? = null
-    private var armed = false
-
     // No platform focus highlight over the drawing: focus is drawn by the button itself (fill plus cursor cell).
     init { isClickable = true; isFocusable = true; isFocusableInTouchMode = false; defaultFocusHighlightEnabled = false }
 
     override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
-        if (!gainFocus) armed = false
         invalidate()
     }
 
-    private fun fire() {
-        if (confirmWord != null && !armed) { armed = true; invalidate(); return }
-        armed = false; invalidate(); onTap()
-    }
+    // No press-again arming: anything destructive asks with the shared DeleteConfirm box (LauncherConfirm).
+    private fun fire() { invalidate(); onTap() }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (isConfirm(event)) { if (event.repeatCount == 0) { down = true; invalidate() }; return true }
@@ -202,25 +195,18 @@ class GridButton(context: Context, private val label: () -> String, val kind: Ki
     override fun onDraw(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
         val focused = isFocused
-        val solid = down || focused || armed || current
-        fill.color = when { down || armed -> Grid.INK; focused -> Grid.BLUE; current -> Grid.INK; else -> Grid.GROUND }
+        val solid = down || focused || current
+        fill.color = when { down -> Grid.INK; focused -> Grid.BLUE; current -> Grid.INK; else -> Grid.GROUND }
         val fg = when { solid -> Grid.WHITE; kind == Kind.PRIMARY -> Grid.BLUE; else -> Grid.INK }
         c.drawRect(0f, 0f, w, h, fill)
 
         // Rules: top and right always; bottom and left unless a neighbour draws them.
-        fill.color = when { down || armed -> Grid.INK; focused || kind == Kind.PRIMARY -> Grid.BLUE; else -> Grid.INK }
+        fill.color = when { down -> Grid.INK; focused || kind == Kind.PRIMARY -> Grid.BLUE; else -> Grid.INK }
         c.drawRect(0f, 0f, w, stroke, fill)
         c.drawRect(w - stroke, 0f, w, h, fill)
         if (ruleBottom) c.drawRect(0f, h - stroke, w, h, fill)
         if (ruleLeft) c.drawRect(0f, 0f, stroke, h, fill)
 
-        if (armed) {
-            text.letterSpacing = PixelFont.tracking(1); text.color = Grid.WHITE
-            val word = confirmWord ?: ""
-            val u = PixelFont.fit(text, word, w - 8 * d, uLabel)
-            PixelFont.draw(c, word, (w - text.measureText(word)) / 2, PixelFont.capBaseline(h / 2, u), text)
-            return
-        }
 
         val pad = 16 * d
         val cursor = 8 * d

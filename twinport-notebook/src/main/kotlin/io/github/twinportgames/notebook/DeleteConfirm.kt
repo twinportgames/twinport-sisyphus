@@ -9,7 +9,9 @@ data class Zone(val x: Int, val y: Int, val w: Int, val h: Int) {
 }
 
 /**
- * The rule behind a companion notebook's "DELETE THIS PAGE?" box. Touch only (ADR 0015).
+ * The rule behind every YES/NO question asked before something is destroyed: a companion notebook's "DELETE THIS PAGE?"
+ * (touch only, ADR 0015) and a launcher's "REMOVE GAME DATA?" (touch and pad, ADR 0014). No port confirms by pressing the
+ * same button again.
  *
  * NO is the default and a tap outside the box is NO. For [deadMs] after the box opens every tap is ignored, so the second
  * tap of a double tap on DELETE PAGE neither deletes nor dismisses the question. Times are the touch events' own
@@ -18,6 +20,11 @@ data class Zone(val x: Int, val y: Int, val w: Int, val h: Int) {
  * The box never draws itself: each port draws [QUESTION], [YES] and [NO] with its own font and shades (ADR 0012), NO
  * filled. A port whose YES and NO are its own buttons calls [tap] with a [Tap]; a port that draws on a canvas gives a
  * [Layout] and calls [tap] with the position. Android-free.
+ *
+ * **Pad (launchers only).** The [focus] starts on NO at every [open]. YES needs a deliberate [move] and then a [press];
+ * [back] (B or Back) is NO wherever the focus is. Presses and moves inside the dead time are ignored, and so are key
+ * repeats (`KeyEvent.repeatCount > 0`), so pressing A again and again, or holding it, never answers YES. Times are
+ * `KeyEvent.eventTime`, the same clock as the touch events. The port draws the focused button filled.
  */
 class DeleteConfirm(val deadMs: Long = DEAD_MS) {
     /** What was tapped: the YES button, the NO button, or anywhere outside the box. */
@@ -60,9 +67,12 @@ class DeleteConfirm(val deadMs: Long = DEAD_MS) {
     private var openedAt = 0L
     var isOpen = false
         private set
+    /** The button the pad is on: [Tap.NO] at every [open], [Tap.YES] only after a [move]. Draw it filled. */
+    var focus = Tap.NO
+        private set
 
-    /** Opens the box at event time [at]; the dead time starts here. */
-    fun open(at: Long) { isOpen = true; openedAt = at }
+    /** Opens the box at event time [at]; the dead time starts here and the pad focus is on NO. */
+    fun open(at: Long) { isOpen = true; openedAt = at; focus = Tap.NO }
 
     /** Closed without an answer (the notebook closed, the page changed): nothing is deleted. */
     fun dismiss() { isOpen = false }
@@ -77,8 +87,40 @@ class DeleteConfirm(val deadMs: Long = DEAD_MS) {
     /** A tap at ([x], [y]) on a box drawn at [layout], at event time [at]. */
     fun tap(x: Int, y: Int, layout: Layout, at: Long): Answer = layout.at(x, y)?.let { tap(it, at) } ?: Answer.NONE
 
+    private fun live(at: Long, repeat: Int) = isOpen && repeat == 0 && at - openedAt >= deadMs
+
+    /** The pad moves the focus to [to] (YES or NO) at event time [at]. False, and nothing moves, while closed, in the dead time or on a key repeat. */
+    fun move(to: Tap, at: Long, repeat: Int = 0): Boolean {
+        if (to == Tap.OUTSIDE || !live(at, repeat) || to == focus) return false
+        focus = to
+        return true
+    }
+
+    /**
+     * A D-pad or stick push ([dx], [dy]: -1, 0 or 1) on a box drawn at [layout]: the focus moves only when the other button
+     * lies that way, so a port never has to know which side its YES is on.
+     */
+    fun move(dx: Int, dy: Int, layout: Layout, at: Long, repeat: Int = 0): Boolean {
+        val (from, to) = if (focus == Tap.YES) layout.yes to layout.no else layout.no to layout.yes
+        val towards = when {
+            dx != 0 && dy == 0 -> from.y < to.y + to.h && to.y < from.y + from.h && (to.centerX - from.centerX) * dx > 0
+            dy != 0 && dx == 0 -> from.x < to.x + to.w && to.x < from.x + from.w && (to.centerY - from.centerY) * dy > 0
+            else -> false
+        }
+        return towards && move(if (focus == Tap.YES) Tap.NO else Tap.YES, at, repeat)
+    }
+
+    /** A (or Enter) at event time [at]: answers the focused button. NONE while closed, in the dead time or on a key repeat. */
+    fun press(at: Long, repeat: Int = 0): Answer = if (live(at, repeat)) tap(focus, at) else Answer.NONE
+
+    /** B or Back at event time [at]: NO, wherever the focus is. NONE while closed, in the dead time or on a key repeat. */
+    fun back(at: Long, repeat: Int = 0): Answer = if (live(at, repeat)) tap(Tap.NO, at) else Answer.NONE
+
     companion object {
         const val DEAD_MS = 300L
+        /** A launcher's question before it removes the imported game files, and the line under it. */
+        const val REMOVE_QUESTION = "REMOVE GAME DATA?"
+        const val REMOVE_NOTE = "SAVES ARE KEPT"
         /** The wording is the same in every port; the font and shades are the port's. */
         const val QUESTION = "DELETE THIS PAGE?"
         const val YES = "YES"

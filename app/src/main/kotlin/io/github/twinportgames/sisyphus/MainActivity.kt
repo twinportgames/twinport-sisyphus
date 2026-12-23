@@ -61,7 +61,7 @@ class MainActivity : Activity() {
         updates.checkIfDue() // start screen only, at most once a day (ADR 0021)
     }
 
-    override fun onPause() { boulder.cover.onPause(); super.onPause() }
+    override fun onPause() { confirm.close(); boulder.cover.onPause(); super.onPause() } // a paused launcher drops the question (DeleteConfirm.dismiss)
     override fun onStart() { super.onStart(); boulder.cover.onStart() }
     override fun onStop() { boulder.cover.onStop(); super.onStop() }
     override fun onTopResumedActivityChanged(isTop: Boolean) { super.onTopResumedActivityChanged(isTop); boulder.cover.onTopResumedActivityChanged(isTop) }
@@ -173,6 +173,9 @@ class MainActivity : Activity() {
 
     // Swallow the back button's key-down too, so Android does not turn it into a fallback key (BACK, or DPAD_CENTER
     // when the Nintendo layout makes the south button back).
+    // While the delete question is up it takes every key (ADR 0014); the rule is the shared DeleteConfirm.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = if (confirm.isOpen) confirm.key(event) else super.dispatchKeyEvent(event)
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (boulder.onPushKey(event)) return true
         if (LauncherUi.isBack(event)) return true
@@ -180,7 +183,6 @@ class MainActivity : Activity() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (confirm.isOpen && LauncherUi.isBack(event)) { confirm.back(event.eventTime); return true }
         if (boulder.onPushKey(event)) return true
         if (LauncherUi.isBack(event)) return true // nothing above the start screen
         return super.onKeyUp(keyCode, event)
