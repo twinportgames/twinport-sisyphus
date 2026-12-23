@@ -153,7 +153,8 @@ class NotebookView(
             orientation = LinearLayout.VERTICAL; isClickable = true
             val m = (8 * d).toInt(); setPadding(m, m, m, m)
             addView(confirmTitle, LinearLayout.LayoutParams(-1, -2))
-            addView(row(76, yes, View(context), confirmNo, View(context), weights = floatArrayOf(1f, 0.5f, 1f, 0.5f)))
+            // YES 0-25 %, NO 37.5-62.5 %: NO straddles the middle, where the centred DELETE PAGE button was tapped.
+            addView(row(76, yes, View(context), confirmNo, View(context), weights = floatArrayOf(1f, 0.5f, 1f, 1.5f)))
         }
         confirmLayer = object : FrameLayout(context) {
             override fun onTouchEvent(e: MotionEvent): Boolean {
