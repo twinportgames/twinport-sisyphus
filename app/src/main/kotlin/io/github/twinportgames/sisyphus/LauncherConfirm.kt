@@ -36,7 +36,8 @@ class LauncherConfirm(private val activity: Activity) {
         fun dp(v: Int) = Math.round(v * density)
         val cell = dp(Grid.CELL)
         this.onYes = onYes
-        this.behind = behind.also { it.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS }
+        // The screen behind (a ScrollView) would take focus itself once its children are blocked, so it stops being focusable too.
+        this.behind = behind.also { it.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS; it.isFocusable = false; it.clearFocus() }
 
         fun text(s: String, unit: Int, color: Int, caps: Boolean) = TextView(activity).apply {
             PixelFont.style(this, unit, if (caps) 2 else 0); setTextColor(color); text = s; setLineSpacing(0f, 1.25f)
@@ -44,6 +45,8 @@ class LauncherConfirm(private val activity: Activity) {
         val yes = GridButton(activity, { DeleteConfirm.YES }, GridButton.Kind.ACTION) { answer(DeleteConfirm.Tap.YES) }
         val no = GridButton(activity, { DeleteConfirm.NO }, GridButton.Kind.ACTION) { answer(DeleteConfirm.Tap.NO) }
         for (b in listOf(yes, no)) { b.isFocusableInTouchMode = false; b.ruleLeft = true }
+        // NO is the default: drawn filled, and where focus lands on the first pad press (touch mode keeps no focus).
+        no.current = true; no.isFocusedByDefault = true
         yes.nextFocusRightId = View.generateViewId().also { no.id = it }
         no.nextFocusLeftId = View.generateViewId().also { yes.id = it }
 
@@ -91,7 +94,7 @@ class LauncherConfirm(private val activity: Activity) {
         rule.dismiss()
         layer?.let { (it.parent as? ViewGroup)?.removeView(it) }
         layer = null; onYes = null; returnTo = null
-        behind?.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        behind?.let { it.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS; it.isFocusable = true }
         behind = null
     }
 }
