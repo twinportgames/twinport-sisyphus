@@ -2,8 +2,6 @@ package io.github.twinportgames.sisyphus.puzzlescript
 
 import android.view.InputDevice
 import android.view.KeyEvent
-import io.github.twinportgames.sisyphus.core.ButtonLayout
-import io.github.twinportgames.sisyphus.core.Position
 
 /** JavaScript key codes PuzzleScript listens for. */
 object PsKey {
@@ -20,18 +18,17 @@ object PsKey {
 }
 
 /**
- * Maps the keys a controller reports to PuzzleScript keys. Face buttons bind by position (ADR 0022), from the game's
- * own controls read as an Xbox pad: south is action, east undo, north restart. Where each position is depends on the
- * pad ([ButtonLayout.positionOf]); the layout setting only changes labels and menus. Start and Select open the menu.
+ * Maps the keys a controller reports to PuzzleScript keys, by keycode as the system sends them: no layout setting and no
+ * pad detection (user, 24 Dec: "just stick to what the system gives the game"). A is the game's action, which is also how
+ * PuzzleScript selects and continues ("i always want A to be select, regardless of controller"); B undoes, X restarts.
+ * Start and Select open the menu.
  */
 object InputMapper {
-    /** The PuzzleScript key for [keyCode] from [pad]; a null pad reads face buttons by Android's positional convention. */
-    fun map(keyCode: Int, pad: ButtonLayout.Companion.Pad? = null): Int? = when (ButtonLayout.positionOf(keyCode, pad)) {
-        Position.SOUTH -> PsKey.ACTION
-        Position.EAST -> PsKey.UNDO
-        Position.NORTH -> PsKey.RESTART
-        Position.WEST -> null
-        null -> mapOther(keyCode)
+    fun map(keyCode: Int): Int? = when (keyCode) {
+        KeyEvent.KEYCODE_BUTTON_A -> PsKey.ACTION
+        KeyEvent.KEYCODE_BUTTON_B -> PsKey.UNDO
+        KeyEvent.KEYCODE_BUTTON_X -> PsKey.RESTART
+        else -> mapOther(keyCode)
     }
 
     private fun mapOther(keyCode: Int): Int? = when (keyCode) {
@@ -47,15 +44,12 @@ object InputMapper {
 
     fun isMenuKey(keyCode: Int) = keyCode == KeyEvent.KEYCODE_BUTTON_START || keyCode == KeyEvent.KEYCODE_BUTTON_SELECT
 
-    /**
-     * Controls reference lines, kept next to the mapping above so they cannot drift apart: the printed label at each
-     * position on [pad] (the primary pad), under [setting].
-     */
-    fun controlsReference(pad: ButtonLayout.Companion.Pad?, setting: ButtonLayout = ButtonLayout.current) = listOf(
+    /** Controls reference lines, kept next to the mapping above so they cannot drift apart. */
+    fun controlsReference() = listOf(
         "MOVE      D-PAD / STICK / ARROWS",
-        "ACTION    ${ButtonLayout.labelOn(Position.SOUTH, pad, setting)}  /  X",
-        "UNDO      ${ButtonLayout.labelOn(Position.EAST, pad, setting)}  /  Z",
-        "RESTART   ${ButtonLayout.labelOn(Position.NORTH, pad, setting)}  /  R",
+        "ACTION    A  /  X",
+        "UNDO      B  /  Z",
+        "RESTART   X  /  R",
         "MENU      START / SELECT / BACK",
     )
 

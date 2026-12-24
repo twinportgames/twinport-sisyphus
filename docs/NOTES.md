@@ -58,7 +58,7 @@ Passed:
 - Play: the engine runs on the main display (title screen, then level 1) and the generic companion appears on display 2 in the game's own palette (yellow on black here). It shows title, author, the gist source line, "LEVEL 1" once in a level (nothing on the title screen), UNDO and RESTART, a controls reference and the notepad.
 - Key injection (`input -d 0 keyevent`): X starts, DPAD_RIGHT moved the player 138 px (one cell) per press (x 366 to 918 after four presses).
 - Companion touch (`input -d 2 tap`): UNDO moved the player back one cell (918 to 780). RESTART returned it to the start (366).
-- (Run 2 tested an Xbox/Nintendo layout setting. It was removed in S2; see Input mapping.)
+- (Run 2 tested an Xbox/Nintendo layout setting. It was removed in S2; see Input mapping. ADR 0022 brought one back on 22 Dec; the user removed it again on 24 Dec: "just stick to what the system gives the game". A = action/select, B = undo and back, X = restart, by keycode.)
 - Notepad: a two-stroke X drawn with `input -d 2 swipe` was saved when the game closed, as `files/puzzlescript/6860122/notes/level_1.png`.
 - Game progress persists between runs (the title screen offers "continue").
 

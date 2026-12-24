@@ -33,13 +33,13 @@ The in-app check sends one anonymous request to GitHub, with no identifiers or a
 | Input | Action |
 |---|---|
 | D-pad, left stick | Move |
-| South button (A on an Xbox-style pad) | Action (the game's "X") |
-| East button (B) | Undo |
-| North button (Y) | Restart level |
+| A | Action, select and continue (the game's "X"); accepts in menus |
+| B | Undo; backs out of menus |
+| X | Restart level |
 | Start, Select, Back | Open or close the pause menu (Resume, Restart level, Touch controls, Back to shelf) |
 | Keyboard | Arrow keys, X, Z (undo), R (restart) |
 
-Game controls stay on the same physical buttons whatever the labels say. **Button layout** (launcher Settings: Auto, Xbox, Nintendo) sets which button accepts in menus, the one printed A: south on an Xbox-style pad, east on a Nintendo-style pad. It also sets the labels shown in the controls list on the companion screen. Auto goes by the pad: the Retroid Pocket's own pad and Nintendo pads are read as Nintendo-style, anything else as Xbox-style. The Retroid Pocket's Controller-style tile doesn't change what Sisyphus sees; use this setting instead. Touch controls (launcher Settings or the pause menu) can be Auto, On or Off. Auto hides the on-screen Undo and Restart buttons while you use a gamepad and shows them again when you touch the screen.
+Buttons are read as the system reports them, with no layout setting: whichever button your device sends as A is A, on every pad. Touch controls (launcher Settings or the pause menu) can be Auto, On or Off. Auto hides the on-screen Undo and Restart buttons while you use a gamepad and shows them again when you touch the screen.
 
 ## Companion screen
 
@@ -53,7 +53,6 @@ At the bottom of the start screen:
 
 - **FPS counter** (Off, On): shows the frame rate the player is drawn at, in the notebook's header on the companion screen.
 - **Touch controls** (Auto, On, Off): see Controls.
-- **Button layout** (Auto, Xbox, Nintendo): see Controls.
 - **Boulder: shake, impact frames, sound, rumble**: the parts of the boulder's landing, each on or off. The chime at the flag goes with sound.
 - **Automatic update check** (Off, On): looks for a new release once a day. Shows "Updates managed by ..." when Obtainium or Recompa installed the app.
 - **Include test builds** (Off, On): also offers pre-releases.

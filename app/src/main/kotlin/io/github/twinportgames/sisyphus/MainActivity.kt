@@ -9,7 +9,6 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.widget.EditText
 import android.widget.TextView
-import io.github.twinportgames.sisyphus.core.ButtonLayout
 import io.github.twinportgames.sisyphus.core.Prefs
 import io.github.twinportgames.sisyphus.core.TouchControlsMode
 import io.github.twinportgames.sisyphus.puzzlescript.*
@@ -55,7 +54,6 @@ class MainActivity : Activity() {
         super.onResume()
         // A game may have been downloaded in the browser, or played, meanwhile.
         if (::ui.isInitialized) { val keep = status.text; render(); status.text = keep }
-        Prefs(this).buttonLayout // sets ButtonLayout.current (ADR 0022)
         refreshLevels()
         boulder.cover.onResume()
         updates.checkIfDue() // start screen only, at most once a day (ADR 0021)
@@ -138,9 +136,6 @@ class MainActivity : Activity() {
             { if (prefs.boulderSound) 1 else 0 }) { prefs.boulderSound = it == 1 }
         ui.settingRow("set:brumble", "Boulder: rumble", "A short vibration when it lands.", onOff,
             { if (prefs.boulderRumble) 1 else 0 }) { prefs.boulderRumble = it == 1 }
-        val layouts = ButtonLayout.entries
-        ui.settingRow("set:layout", "Button layout", "Where A is printed: Xbox south, Nintendo east. Menus accept on A. Game controls stay put.",
-            layouts.map { it.label.uppercase() }, { prefs.buttonLayout.ordinal }) { prefs.buttonLayout = layouts[it] }
         ui.settingRow("set:upd", getString(UR.string.twinport_updater_auto_check), updates.autoCheckDetail, listOf("OFF", "ON"),
             { if (updates.autoCheck) 1 else 0 }) { updates.autoCheck = it == 1 }
         ui.settingRow("set:updtest", getString(UR.string.twinport_updater_include_test_builds), "Also offers pre-releases. Off is safest.",

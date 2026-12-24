@@ -1,7 +1,6 @@
 package io.github.twinportgames.sisyphus
 
 import android.app.Activity
-import io.github.twinportgames.sisyphus.core.Prefs
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -32,7 +31,7 @@ class BrowseActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private val boulder = LauncherCompanion(this)
 
-    override fun onResume() { super.onResume(); Prefs(this).buttonLayout; boulder.cover.onResume() }
+    override fun onResume() { super.onResume(); boulder.cover.onResume() }
 
     override fun onPause() { boulder.cover.onPause(); super.onPause() }
     override fun onStart() { super.onStart(); boulder.cover.onStart() }

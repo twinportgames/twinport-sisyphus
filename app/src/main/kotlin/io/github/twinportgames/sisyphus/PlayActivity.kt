@@ -1,7 +1,6 @@
 package io.github.twinportgames.sisyphus
 
 import android.app.Activity
-import io.github.twinportgames.sisyphus.core.ButtonLayout
 import io.github.twinportgames.sisyphus.core.Pads
 import io.github.twinportgames.companionfocus.CompanionHost as CoverHost
 import android.content.Context
@@ -72,7 +71,7 @@ class PlayActivity : Activity() {
     private fun host(wide: Boolean) = object : CompanionHost {
         override val game get() = this@PlayActivity.game.let { GameInfo(it.id, it.title, it.author, it.owner, it.sourceUrl) }
         override val wide = wide
-        override val controlsReference get() = InputMapper.controlsReference(ButtonLayout.primary)
+        override val controlsReference get() = InputMapper.controlsReference()
         override fun perform(action: GameAction) = web.tapKey(if (action == GameAction.UNDO) PsKey.UNDO else PsKey.RESTART)
         override fun notesDir(): File = cache.notesDir(this@PlayActivity.game.id)
         override fun captureTopScreen(onResult: (android.graphics.Bitmap?) -> Unit) = web.captureCanvas(onResult)
@@ -87,7 +86,6 @@ class PlayActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
-        prefs.buttonLayout // sets ButtonLayout.current
         policy = TouchControlsPolicy(prefs.touchControls)
         cache = GameCache(File(filesDir, "puzzlescript"))
         val id = intent.getStringExtra(EXTRA_ID) ?: return finish()
@@ -196,7 +194,7 @@ class PlayActivity : Activity() {
             if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) openMenu()
             return true
         }
-        val ps = InputMapper.map(e.keyCode, Pads.of(e)) ?: return super.dispatchKeyEvent(e)
+        val ps = InputMapper.map(e.keyCode) ?: return super.dispatchKeyEvent(e)
         when (e.action) {
             KeyEvent.ACTION_DOWN -> if (held.down(ps, e.repeatCount > 0, PsKey.isDirection(ps))) web.key(ps, true)
             KeyEvent.ACTION_UP -> if (held.up(ps)) web.key(ps, false)
@@ -285,7 +283,7 @@ class PlayActivity : Activity() {
                 if (e.repeatCount == 0) chooseMenuItem(menuModel.current)
             KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT ->
                 if (e.repeatCount == 0) closeMenu()
-            else -> when { // the buttons printed A and B (ADR 0022)
+            else -> when { // BUTTON_A accepts, BUTTON_B backs out, as the system sends them
                 Pads.isAccept(e) -> if (e.repeatCount == 0) chooseMenuItem(menuModel.current)
                 Pads.isBack(e) -> if (e.repeatCount == 0) closeMenu()
             }
@@ -338,7 +336,6 @@ class PlayActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        prefs.buttonLayout // sets ButtonLayout.current
         handler.removeCallbacks(poller)
         handler.post(poller)
         cover?.onResume()

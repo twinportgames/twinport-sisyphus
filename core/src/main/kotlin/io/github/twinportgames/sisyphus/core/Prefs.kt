@@ -6,13 +6,9 @@ import android.content.Context
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("sisyphus", Context.MODE_PRIVATE)
 
-    // The old 18 Dec "layout" key is dropped (ADR 0011 amendment); the ADR 0022 setting uses its own key.
-    init { sp.edit().remove("layout").apply() }
-
-    /** Face-button layout (ADR 0022). Also mirrored into [ButtonLayout.current]. */
-    var buttonLayout: ButtonLayout
-        get() = ButtonLayout.parse(sp.getString("button_layout", null)).also { ButtonLayout.current = it; Pads.refresh() }
-        set(v) { sp.edit().putString("button_layout", v.name).apply(); ButtonLayout.current = v }
+    // Old layout settings are dropped: the 18 Dec "layout" key and the ADR 0022 "button_layout" setting (user, 24 Dec:
+    // keys are read as the system sends them, A accepts and B backs out on every pad).
+    init { sp.edit().remove("layout").remove("button_layout").apply() }
 
     var fpsCounter: Boolean
         get() = sp.getBoolean("fps", false)
