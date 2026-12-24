@@ -123,13 +123,16 @@ class BrowseActivity : Activity() {
     // when the Nintendo layout makes the south button back).
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (boulder.onPushKey(event)) return true
-        if (LauncherUi.isBack(event)) return true
+        if (LauncherUi.isBack(event)) { if (event.repeatCount == 0) backDown = true; return true }
         return super.onKeyDown(keyCode, event)
     }
 
+    /** Set by a Back/B press that started on this screen: a key-up left over from the screen before must not close it. */
+    private var backDown = false
+
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         if (boulder.onPushKey(event)) return true
-        if (LauncherUi.isBack(event)) { finish(); return true }
+        if (LauncherUi.isBack(event)) { if (backDown) { backDown = false; finish() }; return true }
         return super.onKeyUp(keyCode, event)
     }
 
