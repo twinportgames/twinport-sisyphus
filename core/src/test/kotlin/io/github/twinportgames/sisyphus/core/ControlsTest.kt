@@ -46,7 +46,7 @@ class TouchControlsPolicyTest {
 class PauseMenuModelTest {
     @Test fun movesWrapAndOrderIsFixed() {
         val m = PauseMenuModel()
-        assertEquals(listOf(PauseItem.RESUME, PauseItem.RESTART, PauseItem.TOUCH_CONTROLS, PauseItem.BACK_TO_SHELF), m.items)
+        assertEquals(listOf(PauseItem.RESUME, PauseItem.RESTART, PauseItem.TOUCH_CONTROLS, PauseItem.FPS_COUNTER, PauseItem.BACK_TO_SHELF), m.items)
         assertEquals(PauseItem.RESUME, m.current)
         m.move(-1)
         assertEquals(PauseItem.BACK_TO_SHELF, m.current)

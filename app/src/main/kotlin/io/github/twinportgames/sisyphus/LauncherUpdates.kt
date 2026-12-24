@@ -59,6 +59,7 @@ class LauncherUpdates(
     override fun showAvailable(offer: UpdateOffer, choices: UpdateChoices) {
         this.offer = offer to choices
         redraw()
+        say("SISYPHUS ${offer.release.tag} IS OUT: UPDATE, LATER OR SKIP AT THE TOP OF THIS SCREEN.")
     }
 
     override fun showUpToDate() = say("SISYPHUS IS UP TO DATE.")
@@ -79,6 +80,7 @@ class LauncherUpdates(
     override fun showNeedsInstallPermission(openSettings: () -> Unit) {
         allowInstalls = openSettings
         redraw()
+        say("ANDROID NEEDS YOUR OK TO INSTALL UPDATES: SEE THE TOP OF THIS SCREEN.")
     }
 
     override fun showInstalling() = say("UPDATE VERIFIED. ANDROID WILL ASK TO INSTALL IT.")

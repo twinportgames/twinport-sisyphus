@@ -24,6 +24,11 @@ class GenericCompanion(private val showFps: Boolean = false) : GameCompanion {
     private var levelText: TextView? = null
     private var header: NotebookHeader? = null
     private var fpsOn = false
+
+    override fun setFpsEnabled(enabled: Boolean) {
+        fpsOn = showFps && enabled
+        header?.fps = if (fpsOn) 0 else null
+    }
     private var overlayRoot: android.view.ViewGroup? = null
     private var touchRow: View? = null
     private var touchVisible = true

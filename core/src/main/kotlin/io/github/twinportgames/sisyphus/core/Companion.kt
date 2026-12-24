@@ -58,6 +58,8 @@ interface GameCompanion {
     fun onState(state: CompanionState)
     /** Called when the view is going away; flush anything unsaved. */
     fun onDestroy() {}
+    /** The FPS counter was switched during the game (pause menu). */
+    fun setFpsEnabled(enabled: Boolean) {}
     /** Called when the game activity pauses. */
     fun onPause() {}
     /** Shows or hides the touch Undo and Restart buttons (the touch-controls setting). The notebook stays. */

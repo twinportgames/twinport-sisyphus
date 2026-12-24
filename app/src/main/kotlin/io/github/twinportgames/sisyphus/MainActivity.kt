@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
+import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import io.github.twinportgames.sisyphus.core.Prefs
@@ -30,6 +31,9 @@ class MainActivity : Activity() {
     private lateinit var ui: LauncherUi
     private val confirm = LauncherConfirm(this)
     private lateinit var status: TextView
+    /** The update check's latest line, repeated under CHECK FOR UPDATES NOW so the answer shows where the button was pressed. */
+    private var updateLine: TextView? = null
+    private var updateText = ""
     private lateinit var progress: ProgressStore
     private var pendingStatus: String? = null
     private val io = Executors.newSingleThreadExecutor()
@@ -44,7 +48,7 @@ class MainActivity : Activity() {
         progress = ProgressStore(this)
         updates = LauncherUpdates(
             TwinportUpdater.create(this, repo = "twinportgames/twinport-sisyphus", expectedCertSha256 = SERIES_CERT, apiBase = BuildConfig.UPDATE_API_BASE),
-            say = { status.text = it },
+            say = { status.text = it; updateText = it; updateLine?.let { l -> l.text = it; l.visibility = View.VISIBLE } },
             redraw = { val keep = status.text; render(); status.text = keep },
         )
         render()
@@ -141,6 +145,7 @@ class MainActivity : Activity() {
         ui.settingRow("set:updtest", getString(UR.string.twinport_updater_include_test_builds), "Also offers pre-releases. Off is safest.",
             listOf("OFF", "ON"), { if (updates.includeTestBuilds) 1 else 0 }) { updates.includeTestBuilds = it == 1 }
         ui.add(ui.button({ getString(UR.string.twinport_updater_check_now).uppercase() }) { updates.checkNow() })
+        updateLine = ui.note(updateText).also { it.visibility = if (updateText.isEmpty()) View.GONE else View.VISIBLE }
         ui.note("Games belong to their authors. Each game shows its author and a link to its source.")
         ui.show(keep, first ?: gallery)
     }

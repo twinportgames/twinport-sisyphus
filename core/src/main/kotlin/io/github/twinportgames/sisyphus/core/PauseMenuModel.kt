@@ -1,7 +1,9 @@
 package io.github.twinportgames.sisyphus.core
 
 /** Entries of the in-app pause menu, in display order. */
-enum class PauseItem { RESUME, RESTART, TOUCH_CONTROLS, BACK_TO_SHELF }
+// TOUCH_CONTROLS and FPS_COUNTER are the settings that matter during a game (user, 24 Dec: settings reachable from the
+// in-game Back menu); the rest only affect the start screen.
+enum class PauseItem { RESUME, RESTART, TOUCH_CONTROLS, FPS_COUNTER, BACK_TO_SHELF }
 
 /** Selection state of the pause menu: D-pad moves wrap around. */
 class PauseMenuModel {

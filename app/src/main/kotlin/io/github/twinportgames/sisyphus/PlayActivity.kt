@@ -236,6 +236,7 @@ class PlayActivity : Activity() {
         PauseItem.RESUME -> "RESUME"
         PauseItem.RESTART -> "RESTART LEVEL"
         PauseItem.TOUCH_CONTROLS -> "TOUCH CONTROLS: ${policy.mode.label.uppercase()}"
+        PauseItem.FPS_COUNTER -> "FPS COUNTER: ${if (prefs.fpsCounter) "ON" else "OFF"}"
         PauseItem.BACK_TO_SHELF -> "BACK TO SHELF"
     }
 
@@ -267,6 +268,11 @@ class PlayActivity : Activity() {
                 policy.mode = policy.mode.next()
                 prefs.touchControls = policy.mode
                 companion?.setTouchButtonsVisible(policy.buttonsVisible)
+                menu.refresh()
+            }
+            PauseItem.FPS_COUNTER -> {
+                prefs.fpsCounter = !prefs.fpsCounter // the state poll reads it each time; the header follows now
+                companion?.setFpsEnabled(prefs.fpsCounter)
                 menu.refresh()
             }
             PauseItem.BACK_TO_SHELF -> finish()
