@@ -79,6 +79,8 @@ class NotebookView(
     private val pageLabel: TextView
     private val preview: PageCanvas
     private val pageMenu: LinearLayout
+    /** Full-size layer behind the page menu: a tap outside the menu closes it (ADR 0015 close rule). */
+    private val pageMenuLayer: FrameLayout
     private val deleteButton: PixelButton
     private val undoDelete: PixelButton
     private val confirmLayer: FrameLayout
@@ -146,7 +148,13 @@ class NotebookView(
             for (b in listOf(del, left, right, close)) addView(b, LinearLayout.LayoutParams(-1, (68 * d).toInt()).apply { setMargins(m, m, m, m) })
             isClickable = true
         }
-        addView(pageMenu, LayoutParams((300 * d).toInt(), -2, Gravity.CENTER))
+        pageMenuLayer = object : FrameLayout(context) {
+            override fun onTouchEvent(e: MotionEvent): Boolean {
+                if (e.actionMasked == MotionEvent.ACTION_UP) hidePageMenu()
+                return true
+            }
+        }.apply { visibility = GONE; addView(pageMenu, LayoutParams((300 * d).toInt(), -2, Gravity.CENTER)) }
+        addView(pageMenuLayer, LayoutParams(-1, -1))
 
         // Delete confirm, over the page so the page in question stays in view. NO (filled, the default) lands where the
         // DELETE PAGE tap was; YES is plain and far to the left; a tap anywhere outside the box is NO.
@@ -270,9 +278,9 @@ class NotebookView(
 
     private fun movePage(delta: Int) { if (notebook.moveCurrent(delta)) changed() }
 
-    private fun showPageMenu() { if (notebook.current != null) pageMenu.visibility = VISIBLE }
+    private fun showPageMenu() { if (notebook.current != null) { pageMenu.visibility = VISIBLE; pageMenuLayer.visibility = VISIBLE } }
 
-    private fun hidePageMenu() { pageMenu.visibility = GONE; buttons.forEach { it.invalidate() } }
+    private fun hidePageMenu() { pageMenu.visibility = GONE; pageMenuLayer.visibility = GONE; buttons.forEach { it.invalidate() } }
 
     fun flip(delta: Int) {
         commitEdit()
