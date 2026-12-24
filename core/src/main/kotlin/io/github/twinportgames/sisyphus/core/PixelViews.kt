@@ -89,7 +89,9 @@ class PixelButton(context: Context, private val label: () -> String, private val
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (isConfirm(event)) { pressed_ = false; invalidate(); onTap(); return true }
+        // Act only on a press this button saw start: the key-up of a press that opened this screen (or went to another
+        // view) must not fire it. Same root cause as Ay Caramba's PixelButton fix, 24 Dec.
+        if (isConfirm(event)) { val mine = pressed_; pressed_ = false; invalidate(); if (mine) onTap(); return true }
         return super.onKeyUp(keyCode, event)
     }
 

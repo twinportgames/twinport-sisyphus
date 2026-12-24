@@ -165,6 +165,7 @@ class GridButton(context: Context, private val label: () -> String, val kind: Ki
 
     override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        if (!gainFocus) down = false // losing focus cancels a press
         invalidate()
     }
 
@@ -177,7 +178,8 @@ class GridButton(context: Context, private val label: () -> String, val kind: Ki
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (isConfirm(event)) { down = false; fire(); return true }
+        // Act only on a press this button saw start (a key-up left over from the screen before must not fire it).
+        if (isConfirm(event)) { val mine = down; down = false; if (mine) fire() else invalidate(); return true }
         return super.onKeyUp(keyCode, event)
     }
 
