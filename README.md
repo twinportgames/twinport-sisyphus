@@ -14,7 +14,7 @@ Pick one; all three get the same signed APK from this repo's releases.
 
 - **Obtainium (recommended):** Obtainium watches the releases and updates the app for you.
 - **Recompa:** find Sisyphus in the Recompa catalog and install it there; Recompa keeps it up to date.
-- **The APK:** download `twinport-sisyphus-<version>.apk` from the latest release and install it. Sisyphus then checks this repo for a new release once a day, on the start screen only, and offers it there. It checks that the download matches the published SHA-256 and is signed with the same key as the installed app before Android installs it. Your saves are kept.
+- **The APK:** download `twinport-sisyphus-<version>.apk` from the latest release and install it. Sisyphus then checks this repo for a new release on the first start of each day, on the start screen only, and offers it there. It checks that the download matches the published SHA-256 and is signed with the same key as the installed app before Android installs it. Your saves are kept.
 
 The in-app check sends one anonymous request to GitHub, with no identifiers or analytics. It is off by default when Obtainium or Recompa installed the app, and you can turn it off in Settings. Installing an update needs Android's "install unknown apps" permission for Sisyphus, which you grant yourself the first time.
 
@@ -54,7 +54,7 @@ At the bottom of the start screen:
 - **FPS counter** (Off, On): shows the frame rate the player is drawn at, in the notebook's header on the companion screen.
 - **Touch controls** (Auto, On, Off): see Controls.
 - **Boulder: shake, impact frames, sound, rumble**: the parts of the boulder's landing, each on or off. The chime at the flag goes with sound.
-- **Automatic update check** (Off, On): looks for a new release once a day. Shows "Updates managed by ..." when Obtainium or Recompa installed the app.
+- **Automatic update check** (Off, On): looks for a new release on the first start of each day. When Obtainium installed the app, Obtainium updates it: the automatic check starts off and CHECK FOR UPDATES NOW is replaced by "UPDATES VIA OBTAINIUM".
 - **Include test builds** (Off, On): also offers pre-releases.
 - **Check for updates now:** checks right away, even with the automatic check off.
 

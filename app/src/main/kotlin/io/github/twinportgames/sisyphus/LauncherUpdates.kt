@@ -27,7 +27,10 @@ class LauncherUpdates(
         private set
 
     val autoCheckDetail: String
-        get() = updater.managedByText ?: "Looks for a new Sisyphus release on GitHub once a day."
+        get() = updater.managedByText ?: "Looks for a new Sisyphus release on GitHub on the first start of each day."
+
+    /** The update manager (e.g. Obtainium) that installed Sisyphus, or null. It updates the app, so the manual check is hidden. */
+    val manager: String? get() = updater.managerLabel
 
     var autoCheck: Boolean
         get() = updater.prefs.autoCheck

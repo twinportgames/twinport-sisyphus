@@ -47,9 +47,24 @@ class CheckerTest {
         latest(publish("v2", 2))
         assertTrue(checker().check(true) is CheckResult.Available)
         clock.now += UpdateChecker.DAY_MS - 1
+        assertTrue(checker().check(true) is CheckResult.Available) // a new calendar day
         assertEquals(CheckResult.Throttled, checker().check(true))
-        clock.now += 1
-        assertTrue(checker().check(true) is CheckResult.Available)
+    }
+
+    /** First launch of each local calendar day, not 24 hours after the last check. */
+    @Test fun dailyMeansCalendarDayInLocalTime() {
+        latest(publish("v2", 2))
+        val tz = java.util.TimeZone.getTimeZone("GMT+02:00")
+        val hour = 60L * 60 * 1000
+        val c = UpdateChecker(config(), prefs, fetcher, clock) { tz }
+        clock.now = 10 * UpdateChecker.DAY_MS + 20 * hour // 22:00 local
+        assertTrue(c.check(true) is CheckResult.Available)
+        clock.now += 1 * hour // 23:00 local, same day
+        assertEquals(CheckResult.Throttled, c.check(true))
+        clock.now += 2 * hour // 01:00 local, next day
+        assertTrue(c.check(true) is CheckResult.Available)
+        clock.now += 20 * hour // 21:00 local, still that day
+        assertEquals(CheckResult.Throttled, c.check(true))
     }
 
     @Test fun failedCheckStillThrottles() {

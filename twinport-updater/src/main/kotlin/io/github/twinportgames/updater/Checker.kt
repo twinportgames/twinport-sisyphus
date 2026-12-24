@@ -24,14 +24,18 @@ class UpdateChecker(
     private val prefs: UpdatePrefs,
     private val fetcher: Fetcher,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val zone: () -> java.util.TimeZone = { java.util.TimeZone.getDefault() },
 ) {
-    /** [automatic] applies the off switch, the daily throttle and skip-version. A manual check ignores all three. */
+    /**
+     * [automatic] applies the off switch, the daily rule and skip-version. A manual check ignores all three.
+     * Daily = the first automatic check of each local calendar day (user, 24 Dec: "first launch of every day"); no timer.
+     */
     fun check(automatic: Boolean): CheckResult {
         val now = clock()
         if (automatic) {
             if (!prefs.autoCheck) return CheckResult.Disabled
             val last = prefs.lastCheckMillis
-            if (now >= last && now - last < DAY_MS) return CheckResult.Throttled
+            if (last > 0 && now >= last && sameDay(last, now)) return CheckResult.Throttled
         }
         // Record the attempt first, so a failing network retries tomorrow, not on every start.
         prefs.lastCheckMillis = now
@@ -71,6 +75,11 @@ class UpdateChecker(
             // `releases/latest` already excludes pre-releases; filter again in case a mirror or the test server does not.
             ReleaseParser.pick(listOf(ReleaseParser.parseRelease(fetcher.getText(UpdateUrls.releaseLatest(config)))), false)
         }
+
+    private fun sameDay(a: Long, b: Long): Boolean {
+        val tz = zone()
+        return Math.floorDiv(a + tz.getOffset(a), DAY_MS) == Math.floorDiv(b + tz.getOffset(b), DAY_MS)
+    }
 
     companion object {
         const val DAY_MS = 24L * 60 * 60 * 1000

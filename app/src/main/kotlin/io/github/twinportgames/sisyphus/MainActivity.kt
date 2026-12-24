@@ -147,7 +147,9 @@ class MainActivity : Activity() {
             { if (updates.autoCheck) 1 else 0 }) { updates.autoCheck = it == 1 }
         ui.settingRow("set:updtest", getString(UR.string.twinport_updater_include_test_builds), "Also offers pre-releases. Off is safest.",
             listOf("OFF", "ON"), { if (updates.includeTestBuilds) 1 else 0 }) { updates.includeTestBuilds = it == 1 }
-        ui.add(ui.button({ getString(UR.string.twinport_updater_check_now).uppercase() }) { updates.checkNow() })
+        val manager = updates.manager
+        if (manager != null) ui.note("UPDATES VIA ${manager.uppercase()}")
+        else ui.add(ui.button({ getString(UR.string.twinport_updater_check_now).uppercase() }) { updates.checkNow() })
         updateLine = ui.note(updateText).also { it.visibility = if (updateText.isEmpty()) View.GONE else View.VISIBLE }
         ui.note("Games belong to their authors. Each game shows its author and a link to its source.")
         ui.show(keep, first ?: gallery)
