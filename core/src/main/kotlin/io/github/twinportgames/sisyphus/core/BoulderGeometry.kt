@@ -46,6 +46,13 @@ class BoulderGeometry private constructor(
         return (x + sin(ang) * radius) to (groundAt(x) - cos(ang) * radius)
     }
 
+    /** The boulder's drawn cells, halo included, at path position [s]: left, top, right, bottom. */
+    fun drawnBox(s: Float): FloatArray {
+        val (cx, cy) = centre(s)
+        val ox = snap(cx); val oy = snap(cy)
+        return floatArrayOf(ox - DRAWN_LEFT * b, oy - DRAWN_LEFT * b, ox + DRAWN_RIGHT * b, oy + DRAWN_RIGHT * b)
+    }
+
     /** Flag pole's left edge, and the right edge of the cloth (the flag's widest point). */
     val flagX: Float get() = topX + 4 * b
     val flagRight: Float get() = flagX + FLAG_W * b
@@ -64,6 +71,12 @@ class BoulderGeometry private constructor(
         /** Pole height plus the lift when it is raised. */
         const val FLAG_H = 21
         const val COUNTER_TOP = 5
+        /**
+         * The boulder as drawn: cells i = -12..12 around the snapped centre, each b wide, drawn when inside the
+         * outline or (after a fall) the one-cell halo; so 12 cells left and up, 13 right and down (cell i ends at i+1).
+         */
+        const val DRAWN_LEFT = BOULDER_R + 1
+        const val DRAWN_RIGHT = BOULDER_R + 2
 
         fun of(w: Int, h: Int): BoulderGeometry {
             // The art pixel follows the height (1/120) but never lets the scene outgrow a narrow screen (1/160 of the width).
@@ -72,16 +85,16 @@ class BoulderGeometry private constructor(
             val groundY = snap(h * 0.86f)
             val topY = snap(h * 0.28f)
             // Keep the resting boulder clear of the left edge, and pole and cloth clear of the right one.
-            val restX = max(w * 0.11f, (BOULDER_R + 1f) * b)
+            val restX = max(w * 0.11f, (DRAWN_LEFT + 0.5f) * b)
             val slopeX = max(snap(w * 0.22f), snap(restX + 2f * b))
             var topX = min(snap(w * 0.90f), ((w - (4 + FLAG_W + 1) * b) / b * b).toFloat())
             // Just below the summit the boulder sits out along the slope's normal, radius * sin(slope) right of the
-            // corner, so the plateau must be that much wider than the boulder. Pulling the summit in steepens the
-            // slope a little, hence the few passes.
+            // corner; its drawn cells (halo included) reach DRAWN_RIGHT art pixels past the centre, which snaps by up
+            // to half a pixel. Pulling the summit in steepens the slope a little, hence the few passes.
             val r = BOULDER_R * b
             repeat(3) {
                 val ang = atan((groundY - topY) / (topX - slopeX))
-                topX = min(topX, floor((w - r * (1 + sin(ang))) / b) * b)
+                topX = min(topX, floor((w - r * sin(ang) - (DRAWN_RIGHT + 0.5f) * b) / b) * b)
             }
             return BoulderGeometry(w, h, b, groundY, topY, restX, slopeX, topX)
         }

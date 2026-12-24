@@ -15,12 +15,12 @@ class BoulderGeometryTest {
         "small: VGA 640x480" to (640 to 480),
     )
 
-    /** As shipped in 0.2.0, except the summit, one art pixel in (1152 to 1144) so the boulder never cuts the edge. */
+    /** As shipped in 0.2.0, except the summit, four art pixels in (1152 to 1120) so the drawn boulder never cuts the edge. */
     @Test fun `the Duo keeps the shipped layout`() {
         val g = BoulderGeometry.of(1280, 960)
         assertEquals(8, g.b)
         assertEquals(824f, g.groundY); assertEquals(272f, g.topY)
-        assertEquals(1280 * 0.11f, g.restX); assertEquals(280f, g.slopeX); assertEquals(1144f, g.topX)
+        assertEquals(1280 * 0.11f, g.restX); assertEquals(280f, g.slopeX); assertEquals(1120f, g.topX)
         assertEquals(88f, g.radius)
     }
 
@@ -37,11 +37,11 @@ class BoulderGeometryTest {
     @Test fun `the boulder stays on screen from rest to summit`() = forEach { name, g ->
         for (i in 0..1000) {
             val s = i / 1000f
-            val (cx, cy) = g.centre(s)
-            assertTrue("$name left at $s", cx - g.radius >= 0f)
-            assertTrue("$name right at $s: ${cx + g.radius}", cx + g.radius <= g.width)
-            assertTrue("$name top at $s", cy - g.radius >= 0f)
-            assertTrue("$name bottom at $s", cy + g.radius <= g.height)
+            val (l, t, r, bt) = g.drawnBox(s) // the cells drawn, halo included, not just the circle
+            assertTrue("$name left at $s: $l", l >= 0f)
+            assertTrue("$name right at $s: $r", r <= g.width)
+            assertTrue("$name top at $s: $t", t >= 0f)
+            assertTrue("$name bottom at $s: $bt", bt <= g.height)
         }
     }
 
