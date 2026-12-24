@@ -23,7 +23,7 @@ Checklist for a maintainer. **Every step that touches GitHub (creating the repo,
 
 1. Create the GitHub repo in the `twinportgames` organisation and push.
 2. Tag `v<versionName>` and create the release.
-3. Attach the signed APK and `release/recompa.json` as release assets. Add the offline checksum (`shasum -a 256`) to the release notes.
+3. Attach the signed APK and `release/recompa.json` as release assets. Add the offline checksum (`shasum -a 256`) to the release notes. End the release notes with the AI disclosure section from `README.md`, unchanged.
 4. Validate the manifest first: `uvx check-jsonschema --schemafile https://recompa.app/schema/recompa.json release/recompa.json`.
 5. Add the GitHub topic `recompa` if the owner wants a Recompa listing.
 6. Check the release page shows no game files.

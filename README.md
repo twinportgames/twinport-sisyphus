@@ -84,6 +84,10 @@ Your game progress (kept by the PuzzleScript player), downloaded games and noteb
 
 Sisyphus is not affiliated with PuzzleScript or any game author.
 
+## AI disclosure
+
+This project's code, documentation and companion designs were written largely with AI coding assistants (Anthropic's Claude), directed, tested on real hardware and approved by a human maintainer. No games or game assets are included or generated; you download each game from its author, and it is read from that copy at run time.
+
 ## Licence
 
 MIT licence (`MIT`), copyright Twinport contributors. The text is in `LICENSE`, and `NOTICE` lists third-party code. The PuzzleScript player Sisyphus runs is MIT-licensed and keeps that licence.
