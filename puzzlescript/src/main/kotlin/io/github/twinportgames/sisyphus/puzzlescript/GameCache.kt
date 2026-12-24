@@ -35,7 +35,53 @@ class GameCache(private val root: File) {
         return File(root, id)
     }
 
-    fun notesDir(id: String): File = File(dir(id), "notes")
+    /**
+     * Notebooks live outside the game folders, in `<root>/../notes/<id>`, so deleting a game never touches them (user,
+     * 24 Dec). Until [migrateNotes] has moved a game's old `<root>/<id>/notes`, that old folder is still the one used.
+     */
+    private val notesRoot = File(root.absoluteFile.parentFile, "notes")
+    private val notesBackup = File(root.absoluteFile.parentFile, "notes-backup")
+
+    fun notesDir(id: String): File {
+        val old = File(dir(id), "notes")
+        val new = File(notesRoot, id)
+        return if (old.isDirectory && !new.exists()) old else new
+    }
+
+    /** What [migrateNotes] did: games moved, games left in place because a copy did not verify. */
+    data class NotesMigration(val moved: List<String>, val failed: List<String>)
+
+    /**
+     * Moves every game's notebook from `<root>/<id>/notes` to `notes/<id>`. Each one is copied to `notes/<id>.part`,
+     * checked file by file (same names, same SHA-256), renamed into place, and only then is the old folder moved to
+     * `notes-backup/<id>`. The backup is kept until the next start, when this deletes it first. A copy that does not
+     * verify is removed and the old folder stays in use. Safe to run on every start.
+     */
+    fun migrateNotes(): NotesMigration {
+        if (notesBackup.exists()) notesBackup.deleteRecursively() // made at an earlier start
+        val moved = mutableListOf<String>(); val failed = mutableListOf<String>()
+        for (game in root.listFiles().orEmpty().filter { it.isDirectory && GistId.isValid(it.name) }) {
+            val old = File(game, "notes")
+            if (!old.isDirectory) continue
+            val id = game.name
+            val target = File(notesRoot, id)
+            try {
+                if (!target.exists()) {
+                    val part = File(notesRoot, "$id.part").also { it.deleteRecursively() }
+                    old.copyRecursively(part, overwrite = true)
+                    if (digests(part) != digests(old) || !part.renameTo(target)) { part.deleteRecursively(); failed += id; continue }
+                } else if (digests(target) != digests(old)) { failed += id; continue } // never overwrite newer notes
+                val backup = File(notesBackup, id).also { it.parentFile.mkdirs() }
+                if (!old.renameTo(backup)) { old.copyRecursively(backup, overwrite = true); old.deleteRecursively() }
+                moved += id
+            } catch (e: Exception) { File(notesRoot, "$id.part").deleteRecursively(); failed += id }
+        }
+        return NotesMigration(moved, failed)
+    }
+
+    private fun digests(dir: File): Map<String, String> = dir.walkTopDown().filter { it.isFile }.associate { f ->
+        f.relativeTo(dir).invariantSeparatorsPath to java.security.MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
+    }
 
     fun save(id: String, script: String, owner: String?, sourceUrl: String): CachedGame {
         val d = dir(id).also { it.mkdirs() }

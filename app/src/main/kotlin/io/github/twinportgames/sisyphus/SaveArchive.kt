@@ -23,7 +23,7 @@ object SaveArchive {
     private const val GAMES = "games.json"
     private const val PROGRESS = "progress.json"
 
-    /** Writes the archive. [root] is the folder holding `<gist id>/notes/`. Returns the number of notebook files written. */
+    /** Writes the archive. [root] is the notes folder, holding `<gist id>/` per notebook. Returns the number of notebook files written. */
     fun export(root: File, games: List<GameRef>, progressJson: String, out: OutputStream): Int {
         var count = 0
         ZipOutputStream(out).use { zip ->
@@ -34,8 +34,8 @@ object SaveArchive {
             text(GAMES, arr.toString())
             text(PROGRESS, progressJson)
             root.listFiles()?.filter { GistId.isValid(it.name) }?.sortedBy { it.name }?.forEach { game ->
-                File(game, "notes").walkTopDown().filter { it.isFile }.forEach { f ->
-                    zip.putNextEntry(ZipEntry("notes/${game.name}/" + f.relativeTo(File(game, "notes")).path.replace(File.separatorChar, '/')))
+                game.walkTopDown().filter { it.isFile }.forEach { f ->
+                    zip.putNextEntry(ZipEntry("notes/${game.name}/" + f.relativeTo(game).path.replace(File.separatorChar, '/')))
                     f.inputStream().use { it.copyTo(zip) }
                     zip.closeEntry()
                     count++
@@ -50,7 +50,7 @@ object SaveArchive {
     class Imported(val notebookFiles: Int, val games: List<GameRef>, val progressJson: String)
 
     /**
-     * Puts the archive's notebooks under [root] (each game's `notes/` folder is replaced) and returns the progress and
+     * Puts the archive's notebooks under [root] (each game's `<gist id>/` notebook folder is replaced) and returns the progress and
      * the game list for the caller to apply. Entries that would land outside the folder are rejected, and nothing is
      * touched unless the whole archive reads cleanly.
      */
@@ -90,7 +90,7 @@ object SaveArchive {
             if (!marker) throw BadArchiveException("This is not a Sisyphus save export.")
             JSONObject(progress) // must parse
             staging.listFiles()?.filter { it.isDirectory }?.forEach { g ->
-                val notes = File(root, g.name + "/notes")
+                val notes = File(root, g.name)
                 notes.deleteRecursively()
                 notes.parentFile?.mkdirs()
                 if (!g.renameTo(notes)) throw BadArchiveException("Could not put the notebook of ${g.name} in place.")

@@ -13,7 +13,8 @@ object SaveTransfer {
     class ImportResult(val notebookFiles: Int, val missing: List<GameRef>, val progressJson: String)
 
     private fun refs(cache: GameCache) = cache.list().map { GameRef(it.id, it.title, it.author) }
-    private fun root(context: Context) = File(context.filesDir, "puzzlescript")
+    // Notebooks live in files/notes/<gist id> since 0.2.1, outside the game folders (GameCache.migrateNotes).
+    private fun root(context: Context) = File(context.filesDir, "notes")
 
     /** Returns a status message. */
     fun export(context: Context, cache: GameCache, uri: Uri, progressJson: String): String {

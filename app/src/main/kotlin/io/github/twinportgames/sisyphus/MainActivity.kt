@@ -44,6 +44,9 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         cache = GameCache(File(filesDir, "puzzlescript"))
+        // 0.2.1: notebooks move out of the game folders (verified copy; the old copy is kept as notes-backup until the next start).
+        try { cache.migrateNotes().failed.forEach { android.util.Log.w("Sisyphus", "notebook of $it not moved; still read from the game folder") } }
+        catch (e: Exception) { android.util.Log.w("Sisyphus", "notebook move skipped", e) }
         fetcher = GistFetcher(cache)
         progress = ProgressStore(this)
         updates = LauncherUpdates(
@@ -188,11 +191,11 @@ class MainActivity : Activity() {
         return super.onKeyUp(keyCode, event)
     }
 
-    /** The ✕ on a downloaded game: asks first, because the game's notebook goes with it (it lives in the game's folder). */
+    /** The ✕ on a downloaded game: asks first (deletes need a confirm); its notebook and progress are kept (0.2.1). */
     private fun askDelete(id: String, title: String) {
         val from = currentFocus
         confirm.show("DELETE ${title.uppercase()}?",
-            "Your notebook for this game is deleted with it and cannot come back. Your progress stays, and you can download the game again.",
+            "Your notebook and progress are kept, and come back if you download the game again.",
             ui.scroll, from) { cache.delete(id); render() }
     }
 

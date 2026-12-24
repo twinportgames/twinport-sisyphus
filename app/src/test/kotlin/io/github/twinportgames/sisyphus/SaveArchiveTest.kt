@@ -14,8 +14,7 @@ class SaveArchiveTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private fun note(root: File, id: String, name: String, body: String) {
-        File(root, "$id/notes/$name").also { it.parentFile.mkdirs() }.writeText(body)
-        File(root, "$id/script.txt").writeText("title never exported\n")
+        File(root, "$id/$name").also { it.parentFile.mkdirs() }.writeText(body)
     }
 
     @Test fun roundTripKeepsNotesProgressAndGameList() {
@@ -23,15 +22,15 @@ class SaveArchiveTest {
         val zip = ByteArrayOutputStream()
         assertEquals(2, SaveArchive.export(a, listOf(GameRef("abc123", "T", "A")), """{"k":"v"}""", zip))
         val names = java.util.zip.ZipInputStream(ByteArrayInputStream(zip.toByteArray())).let { z -> generateSequence { z.nextEntry }.map { it.name }.toList() }
-        assertFalse(names.any { it.endsWith("script.txt") })
+        assertEquals(setOf(SaveArchive.MARKER, "games.json", "progress.json", "notes/abc123/notebook.json", "notes/abc123/p1.snap.png"), names.toSet())
 
-        val b = File(tmp.root, "b"); File(b, "abc123/notes").mkdirs(); File(b, "abc123/notes/old.txt").writeText("old")
+        val b = File(tmp.root, "b"); File(b, "abc123").mkdirs(); File(b, "abc123/old.txt").writeText("old")
         val r = SaveArchive.import(ByteArrayInputStream(zip.toByteArray()), b)
         assertEquals(2, r.notebookFiles)
         assertEquals("abc123", r.games.single().id)
         assertEquals("""{"k":"v"}""", r.progressJson)
-        assertEquals("{}", File(b, "abc123/notes/notebook.json").readText())
-        assertFalse(File(b, "abc123/notes/old.txt").exists())
+        assertEquals("{}", File(b, "abc123/notebook.json").readText())
+        assertFalse(File(b, "abc123/old.txt").exists())
         assertFalse(File(tmp.root, "b.incoming").exists())
     }
 
